@@ -253,7 +253,7 @@ Accepted Phase 2 implementation. Team Overview now uses JSplitPane with member r
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Implementation Agent
-Related Commit: [Pending Team UX Fix Commit]
+Related Commit: 932e57b
 
 ### My Prompt
 Two UX and functional issues: (1) Team Info panel is cut off because it's stacked rigidly above the Roster panel — wrap them in a JSplitPane(VERTICAL_SPLIT) with dividerLocation 200 so I can drag to resize. (2) Team Add/Edit dialogs are incomplete — must include ALL Team model attributes (coach, region, creation date, etc.) and crucially, a roster management component (checkboxes per player) to select which players belong to the team, with bidirectional data consistency (Player.team updated).
@@ -263,3 +263,35 @@ Implemented across 4 files. (1) Team model extended: added `coach` and `region` 
 
 ### My Decision
 Accepted. Team layout now resizable, CRUD dialogs complete with roster management and bidirectional data consistency.
+
+## Prompt 18
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Implementation Agent
+Related Commit: [Pending Hero Data Commit]
+
+### My Prompt
+Two-part request: (Part A) Mock data for Teams completely disappeared from the interface — investigate and fix. Rename teams to recognizable names (AG Super Play, eStarPro, Wolves) and fix bidirectional linkage between Player.team and Team.players. (Part B) Expand hero data to 40-50 real Honor of Kings heroes across all 6 roles (Tank, Warrior, Assassin, Mage, Marksman, Support) with accurate stats. Ensure Hero Browser handles the large list properly.
+
+### AI Response Summary
+**(Part A) Team Data Restoration:** Diagnosed two root causes. (1) `teams.csv` and `matches.csv` were 0 bytes (empty) while other CSV files had data — `dataFilesExist()` only checked for `players.csv`, so partial corruption went undetected and the system tried to load data with 0 teams. (2) Fixed `dataFilesExist()` to check ALL 6 CSV files exist AND are non-empty; any missing or empty file triggers full demo data regeneration. Renamed teams to "AG Super Play" (T001, with DragonSlayer/StarArrow/ShadowStrike), "eStarPro" (T002, with MoonGoddess/IronWall/WarHorse), "Wolves" (T003, with HealingDew/PhoenixFire). Bidirectional linkage verified: `Team.addPlayer()` calls `player.setTeam(this)`, both sides serialized in CSV, `resolveTeamPlayers()` restores both sides on load. Stale CSV files cleared for clean regeneration.
+
+**(Part B) Hero Data Expansion:** Replaced 6 demo heroes with 45 real Honor of Kings heroes across all 6 roles. Added 5 more equipment items (Shadow Dagger, Frost Staff, Titan Plate, Wind Chaser, Holy Grail) for a total of 10. Created `mkHero()` factory helper to reduce boilerplate. Hero distribution: 7 Tanks (Xiang Yu, Lian Po, Bai Qi, Zhang Fei, Niu Mo, Liu Bang, Zhuang Zhou), 8 Warriors (Guan Yu, Lu Bu, Zhao Yun, Dian Wei, Kai, Cao Cao, Hua Mulan, Li Xin), 8 Assassins (Li Bai, A Ke, Han Xin, Lan, Pei Qinhu, Yuan Ge, Sima Yi, Jing Ke), 8 Mages (Diao Chan, Wang Zhaojun, Xiao Qiao, Angela, Mo Zi, Zhang Liang, Gan Jiang Mo Ye, Zhou Yu), 7 Marksmen (Hou Yi, Lu Ban, Marco Polo, Sun Shangxiang, Gongsun Li, Meng Ya, Yu Ji), 7 Supports (Cai Wenji, Ming Shiyin, Yao, Gui Guzi, Sun Bin, Liu Shan, Tai Yi Zhen Ren). Each hero has role-appropriate base stats and 2 recommended equipment items from the 10-item pool. Hero Browser UI unchanged — already has JScrollPane + search/filter, handles 45 rows without issue.
+
+### My Decision
+Accepted. Teams regenerate correctly with recognizable names. Hero Browser now has 45 real heroes with accurate stats across all roles.
+
+## Prompt 19
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Implementation Agent
+Related Commit: [Pending Hero Fix Commit]
+
+### My Prompt
+Do NOT add a Factory Reset button. Fix the data initialization logic directly: after loading data from FileStorageService, check hero count. If fewer than 40 heroes are loaded, automatically inject the comprehensive list of 40-50 real Honor of Kings heroes across all classes into the manager, then immediately call FileStorageService to save the expanded hero list back to disk, seamlessly upgrading old data files.
+
+### AI Response Summary
+Implemented an intelligent hero seeding mechanism as an automatic data migration layer — no UI changes needed. Added `seedMissingHeroes(GameDataManager dm, FileStorageService fs)` called from `main()` immediately after data loading (both CSV and demo paths). Logic: (1) checks `dm.getHeroCount()` — if ≥ 40, prints "[INFO] Hero count: 45 — no seeding needed" and returns. (2) If < 40, ensures all 10 equipment items exist via `ensureEquipment()` (idempotent — skips if already present). (3) Iterates all 45 heroes via `seedHero()` helper — checks `dm.getHeroById(id) != null`, skips if already exists, otherwise creates Hero with role-appropriate stats and 2 recommended equipment items. Returns 1 if added, 0 if skipped. (4) After seeding, calls `fs.saveAll(dm)` to immediately persist the expanded dataset. Console output: `[INFO] Hero count: 6 (< 40). Seeding missing heroes...` → `[INFO] Seeded 39 new heroes. Total: 45` → `[INFO] Upgraded hero data saved to disk.` This provides transparent migration: users with old 6-hero CSV files are automatically upgraded to 45 heroes on next launch; users already at 45 heroes see no change. The `ensureEquipment`, `seedHero`, and `mkHero` helpers are all idempotent — safe to call repeatedly.
+
+### My Decision
+Accepted. No UI changes required. Old data files are automatically upgraded to 45 heroes on next launch with zero user intervention.

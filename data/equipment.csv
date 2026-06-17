@@ -3,3 +3,8 @@ EQ002;Guardian Armor;DEFENSE;HP:800|Defense:250;2200
 EQ003;Arcane Staff;MAGIC;AbilityPower:180|Cooldown:10;2800
 EQ004;Swift Boots;MOVEMENT;MoveSpeed:60|AttackSpeed:25;1000
 EQ005;Oracle Pendulum;SUPPORT;Cooldown:15|HP:500;2100
+EQ006;Shadow Dagger;ATTACK;CritChance:20|Attack:80|AttackSpeed:15;2500
+EQ007;Frost Staff;MAGIC;AbilityPower:150|Slow:30|HP:300;2600
+EQ008;Titan Plate;DEFENSE;HP:1200|Defense:180;2800
+EQ009;Wind Chaser;MOVEMENT;MoveSpeed:80|AttackSpeed:30;1200
+EQ010;Holy Grail;SUPPORT;Cooldown:10|HP:600|Heal:25;2300

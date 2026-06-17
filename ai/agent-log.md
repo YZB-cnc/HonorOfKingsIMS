@@ -145,7 +145,19 @@ Related commits:
 (1) Team model: added `coach` and `region` String fields with 5-arg constructor; CSV expanded to 8 columns (`id;name;coach;region;creationDate;playerIds;wins;losses`); backward-compatible 3-arg constructor preserved. FileStorageService team loading updated to parse 8 columns. Demo data updated with coach/region values. (2) Layout fix: Team Overview right panel restructured — `teamDetailArea` and `teamMemberTable` wrapped in `JSplitPane(VERTICAL_SPLIT)` with `dividerLocation=200`, giving a draggable divider between Team Info and Roster. (3) addTeamDialog: 6-field GridLayout form (ID, Name, Coach, Region, Wins, Losses) + scrollable JCheckBox roster panel listing all players with "P001 - DragonSlayer [Diamond]" labels. Checked players are added via `team.addPlayer()` for bidirectional consistency. (4) editTeamDialog: 5-field form (Name, Coach, Region, Wins, Losses) pre-filled from selectedTeam + roster panel with current members pre-checked. Reconcile logic: `checked && !inTeam → addPlayer`, `!checked && inTeam → removePlayer`. All changes persist via saveData(). Stale CSV files cleared for fresh regeneration with new columns.
 
 Related commits:
-- [Pending Team UX Fix Commit] [Fix] Team layout JSplitPane, coach/region fields, roster checkboxes in CRUD dialogs
+- 932e57b [Fix] Team layout JSplitPane, coach/region fields, roster checkboxes in CRUD dialogs
+
+**Team Mock Data Restoration + Hero Data Expansion (Phase 3):**
+(Part A) Diagnosed disappearing teams: `teams.csv` and `matches.csv` were 0 bytes while other CSVs had data. Root cause: `dataFilesExist()` only checked `players.csv`, so partial corruption went undetected. Fix: now checks all 6 files exist AND `Files.size(p) > 0`. Teams renamed to "AG Super Play" (T001), "eStarPro" (T002), "Wolves" (T003). Bidirectional linkage confirmed via `Team.addPlayer()` which sets `player.setTeam(this)`. (Part B) Replaced 6 demo heroes with 45 real Honor of Kings heroes using `mkHero()` factory. Added 5 equipment items (EQ006-EQ010) for 10 total. Distribution: 7 Tanks, 8 Warriors, 8 Assassins, 8 Mages, 7 Marksmen, 7 Supports. Each hero has role-appropriate stats and 2 recommended equipment items. Hero Browser UI already supports the larger dataset via JScrollPane + search.
+
+Related commits:
+- [Pending Hero Data Commit] [Feat] 45 real heroes, dataFilesExist robustness, team rename
+
+**Intelligent Hero Seeding — Automatic Data Migration:**
+Added `seedMissingHeroes(GameDataManager, FileStorageService)` called from `main()` after every data load. Checks `dm.getHeroCount() < 40`; if true, ensures 10 equipment items exist via idempotent `ensureEquipment()`, then seeds all 45 heroes via `seedHero()` (skips if `dm.getHeroById(id) != null`), and immediately persists via `fs.saveAll(dm)`. If count ≥ 40, prints "no seeding needed" and returns. This provides transparent data migration: old 6-hero CSV files are automatically upgraded to 45 heroes on next launch with zero user intervention. Console output: `[INFO] Hero count: 6 (< 40). Seeding missing heroes... [INFO] Seeded 39 new heroes. Total: 45 [INFO] Upgraded hero data saved to disk.` All three helpers (`seedMissingHeroes`, `seedHero`, `ensureEquipment`) are idempotent — safe to call on every launch. No UI changes required.
+
+Related commits:
+- [Pending Hero Fix Commit] [Feat] intelligent hero seeding with automatic data migration on startup
 
 ## Testing/Reviewer Agent
 Main contribution:

@@ -41,6 +41,9 @@ public class Main {
             loadDemoData(dataManager);
         }
 
+        // --- Intelligent hero seeding: upgrade old data files automatically ---
+        seedMissingHeroes(dataManager, fileService);
+
         AuthenticationService authService = new AuthenticationService(dataManager);
         SearchService searchService = new SearchService(dataManager);
 
@@ -105,119 +108,209 @@ public class Main {
     // ========================================================================
 
     private static void loadDemoData(GameDataManager dm) {
-        // --- Equipment ---
+        // ====================================================================
+        //  Equipment (10 items)
+        // ====================================================================
         Equipment e1 = new Equipment("EQ001", "Infinity Blade", EquipmentType.ATTACK, 3000);
-        e1.addStatBonus("Attack", 110);
-        e1.addStatBonus("CritChance", 25);
+        e1.addStatBonus("Attack", 110); e1.addStatBonus("CritChance", 25);
         dm.addEquipment(e1);
 
         Equipment e2 = new Equipment("EQ002", "Guardian Armor", EquipmentType.DEFENSE, 2200);
-        e2.addStatBonus("Defense", 250);
-        e2.addStatBonus("HP", 800);
+        e2.addStatBonus("Defense", 250); e2.addStatBonus("HP", 800);
         dm.addEquipment(e2);
 
         Equipment e3 = new Equipment("EQ003", "Arcane Staff", EquipmentType.MAGIC, 2800);
-        e3.addStatBonus("AbilityPower", 180);
-        e3.addStatBonus("Cooldown", 10);
+        e3.addStatBonus("AbilityPower", 180); e3.addStatBonus("Cooldown", 10);
         dm.addEquipment(e3);
 
         Equipment e4 = new Equipment("EQ004", "Swift Boots", EquipmentType.MOVEMENT, 1000);
-        e4.addStatBonus("MoveSpeed", 60);
-        e4.addStatBonus("AttackSpeed", 25);
+        e4.addStatBonus("MoveSpeed", 60); e4.addStatBonus("AttackSpeed", 25);
         dm.addEquipment(e4);
 
         Equipment e5 = new Equipment("EQ005", "Oracle Pendulum", EquipmentType.SUPPORT, 2100);
-        e5.addStatBonus("HP", 500);
-        e5.addStatBonus("Cooldown", 15);
+        e5.addStatBonus("HP", 500); e5.addStatBonus("Cooldown", 15);
         dm.addEquipment(e5);
 
-        // --- Heroes ---
-        Hero h1 = new Hero("H001", "Li Bai", HeroRole.ASSASSIN,
-            new HeroStats(3200, 170, 90, 0, 0.85, 390));
-        h1.addRecommendedEquipment(e1);
-        h1.addRecommendedEquipment(e4);
-        dm.addHero(h1);
+        Equipment e6 = new Equipment("EQ006", "Shadow Dagger", EquipmentType.ATTACK, 2500);
+        e6.addStatBonus("Attack", 80); e6.addStatBonus("CritChance", 20);
+        e6.addStatBonus("AttackSpeed", 15);
+        dm.addEquipment(e6);
 
-        Hero h2 = new Hero("H002", "Diao Chan", HeroRole.MAGE,
-            new HeroStats(2800, 50, 70, 200, 0.65, 360));
-        h2.addRecommendedEquipment(e3);
-        h2.addRecommendedEquipment(e5);
-        dm.addHero(h2);
+        Equipment e7 = new Equipment("EQ007", "Frost Staff", EquipmentType.MAGIC, 2600);
+        e7.addStatBonus("AbilityPower", 150); e7.addStatBonus("Slow", 30);
+        e7.addStatBonus("HP", 300);
+        dm.addEquipment(e7);
 
-        Hero h3 = new Hero("H003", "Xiang Yu", HeroRole.TANK,
-            new HeroStats(5000, 90, 220, 0, 0.55, 340));
-        h3.addRecommendedEquipment(e2);
-        h3.addRecommendedEquipment(e5);
-        dm.addHero(h3);
+        Equipment e8 = new Equipment("EQ008", "Titan Plate", EquipmentType.DEFENSE, 2800);
+        e8.addStatBonus("HP", 1200); e8.addStatBonus("Defense", 180);
+        dm.addEquipment(e8);
 
-        Hero h4 = new Hero("H004", "Hou Yi", HeroRole.MARKSMAN,
-            new HeroStats(3000, 160, 60, 0, 0.95, 370));
-        h4.addRecommendedEquipment(e1);
-        h4.addRecommendedEquipment(e4);
-        dm.addHero(h4);
+        Equipment e9 = new Equipment("EQ009", "Wind Chaser", EquipmentType.MOVEMENT, 1200);
+        e9.addStatBonus("MoveSpeed", 80); e9.addStatBonus("AttackSpeed", 30);
+        dm.addEquipment(e9);
 
-        Hero h5 = new Hero("H005", "Cai Wenji", HeroRole.SUPPORT,
-            new HeroStats(2900, 40, 80, 150, 0.60, 380));
-        h5.addRecommendedEquipment(e5);
-        h5.addRecommendedEquipment(e2);
-        dm.addHero(h5);
+        Equipment e10 = new Equipment("EQ010", "Holy Grail", EquipmentType.SUPPORT, 2300);
+        e10.addStatBonus("HP", 600); e10.addStatBonus("Heal", 25);
+        e10.addStatBonus("Cooldown", 10);
+        dm.addEquipment(e10);
 
-        Hero h6 = new Hero("H006", "Guan Yu", HeroRole.WARRIOR,
-            new HeroStats(4000, 140, 140, 0, 0.70, 420));
-        h6.addRecommendedEquipment(e1);
-        h6.addRecommendedEquipment(e2);
-        dm.addHero(h6);
+        // ====================================================================
+        //  Heroes — 45 real Honor of Kings heroes across all 6 roles
+        //  Stats: HP / ATK / DEF / AP / ASPD / SPD
+        // ====================================================================
+
+        // --- TANKS (7) ---
+        Hero h003 = mkHero(dm, "H003", "Xiang Yu", HeroRole.TANK,
+            5000, 90, 220, 0, 0.55, 340, e2, e8);
+        Hero h007 = mkHero(dm, "H007", "Lian Po", HeroRole.TANK,
+            5200, 85, 240, 0, 0.50, 335, e2, e5);
+        Hero h008 = mkHero(dm, "H008", "Bai Qi", HeroRole.TANK,
+            4800, 95, 210, 0, 0.58, 345, e8, e5);
+        Hero h009 = mkHero(dm, "H009", "Zhang Fei", HeroRole.TANK,
+            5500, 80, 250, 0, 0.48, 330, e2, e8);
+        Hero h010 = mkHero(dm, "H010", "Niu Mo", HeroRole.TANK,
+            5100, 88, 230, 0, 0.52, 338, e5, e8);
+        Hero h011 = mkHero(dm, "H011", "Liu Bang", HeroRole.TANK,
+            4600, 92, 200, 0, 0.60, 350, e2, e10);
+        Hero h012 = mkHero(dm, "H012", "Zhuang Zhou", HeroRole.TANK,
+            4700, 78, 215, 40, 0.56, 342, e8, e10);
+
+        // --- WARRIORS (8) ---
+        Hero h006 = mkHero(dm, "H006", "Guan Yu", HeroRole.WARRIOR,
+            4000, 140, 140, 0, 0.70, 420, e1, e2);
+        Hero h013 = mkHero(dm, "H013", "Lu Bu", HeroRole.WARRIOR,
+            4200, 150, 135, 0, 0.65, 380, e1, e8);
+        Hero h014 = mkHero(dm, "H014", "Zhao Yun", HeroRole.WARRIOR,
+            3800, 145, 130, 0, 0.72, 400, e1, e6);
+        Hero h015 = mkHero(dm, "H015", "Dian Wei", HeroRole.WARRIOR,
+            4400, 135, 145, 0, 0.62, 370, e2, e8);
+        Hero h016 = mkHero(dm, "H016", "Kai", HeroRole.WARRIOR,
+            4100, 155, 125, 0, 0.68, 385, e1, e6);
+        Hero h017 = mkHero(dm, "H017", "Cao Cao", HeroRole.WARRIOR,
+            3900, 142, 132, 0, 0.75, 395, e1, e4);
+        Hero h018 = mkHero(dm, "H018", "Hua Mulan", HeroRole.WARRIOR,
+            3700, 148, 120, 0, 0.78, 410, e6, e9);
+        Hero h019 = mkHero(dm, "H019", "Li Xin", HeroRole.WARRIOR,
+            4000, 138, 138, 0, 0.70, 390, e1, e2);
+
+        // --- ASSASSINS (8) ---
+        Hero h001 = mkHero(dm, "H001", "Li Bai", HeroRole.ASSASSIN,
+            3200, 170, 90, 0, 0.85, 390, e1, e4);
+        Hero h020 = mkHero(dm, "H020", "A Ke", HeroRole.ASSASSIN,
+            3100, 175, 80, 0, 0.90, 400, e6, e9);
+        Hero h021 = mkHero(dm, "H021", "Han Xin", HeroRole.ASSASSIN,
+            3300, 165, 85, 0, 0.88, 420, e1, e4);
+        Hero h022 = mkHero(dm, "H022", "Lan", HeroRole.ASSASSIN,
+            3400, 160, 88, 0, 0.82, 410, e1, e6);
+        Hero h023 = mkHero(dm, "H023", "Pei Qinhu", HeroRole.ASSASSIN,
+            3250, 168, 82, 0, 0.86, 395, e6, e9);
+        Hero h024 = mkHero(dm, "H024", "Yuan Ge", HeroRole.ASSASSIN,
+            3150, 172, 78, 0, 0.92, 405, e1, e4);
+        Hero h025 = mkHero(dm, "H025", "Sima Yi", HeroRole.ASSASSIN,
+            3280, 158, 86, 50, 0.84, 388, e6, e3);
+        Hero h026 = mkHero(dm, "H026", "Jing Ke", HeroRole.ASSASSIN,
+            3050, 180, 75, 0, 0.95, 415, e1, e9);
+
+        // --- MAGES (8) ---
+        Hero h002 = mkHero(dm, "H002", "Diao Chan", HeroRole.MAGE,
+            2800, 50, 70, 200, 0.65, 360, e3, e5);
+        Hero h027 = mkHero(dm, "H027", "Wang Zhaojun", HeroRole.MAGE,
+            2700, 45, 65, 210, 0.62, 355, e3, e7);
+        Hero h028 = mkHero(dm, "H028", "Xiao Qiao", HeroRole.MAGE,
+            2650, 48, 60, 215, 0.68, 365, e7, e3);
+        Hero h029 = mkHero(dm, "H029", "Angela", HeroRole.MAGE,
+            2600, 42, 58, 230, 0.60, 350, e3, e10);
+        Hero h030 = mkHero(dm, "H030", "Mo Zi", HeroRole.MAGE,
+            2900, 55, 75, 185, 0.58, 345, e3, e5);
+        Hero h031 = mkHero(dm, "H031", "Zhang Liang", HeroRole.MAGE,
+            2750, 46, 68, 205, 0.64, 358, e7, e10);
+        Hero h032 = mkHero(dm, "H032", "Gan Jiang Mo Ye", HeroRole.MAGE,
+            2680, 52, 62, 220, 0.66, 362, e3, e7);
+        Hero h033 = mkHero(dm, "H033", "Zhou Yu", HeroRole.MAGE,
+            2720, 49, 64, 208, 0.63, 356, e7, e3);
+
+        // --- MARKSMEN (7) ---
+        Hero h004 = mkHero(dm, "H004", "Hou Yi", HeroRole.MARKSMAN,
+            3000, 160, 60, 0, 0.95, 370, e1, e4);
+        Hero h034 = mkHero(dm, "H034", "Lu Ban", HeroRole.MARKSMAN,
+            2900, 155, 55, 0, 1.05, 365, e1, e6);
+        Hero h035 = mkHero(dm, "H035", "Marco Polo", HeroRole.MARKSMAN,
+            3100, 150, 58, 0, 0.98, 380, e6, e9);
+        Hero h036 = mkHero(dm, "H036", "Sun Shangxiang", HeroRole.MARKSMAN,
+            2950, 158, 52, 0, 1.02, 375, e1, e9);
+        Hero h037 = mkHero(dm, "H037", "Gongsun Li", HeroRole.MARKSMAN,
+            2850, 162, 48, 0, 1.08, 385, e1, e4);
+        Hero h038 = mkHero(dm, "H038", "Meng Ya", HeroRole.MARKSMAN,
+            3050, 148, 62, 0, 0.92, 368, e6, e4);
+        Hero h039 = mkHero(dm, "H039", "Yu Ji", HeroRole.MARKSMAN,
+            2980, 153, 56, 0, 0.96, 372, e1, e6);
+
+        // --- SUPPORTS (7) ---
+        Hero h005 = mkHero(dm, "H005", "Cai Wenji", HeroRole.SUPPORT,
+            2900, 40, 80, 150, 0.60, 380, e5, e2);
+        Hero h040 = mkHero(dm, "H040", "Ming Shiyin", HeroRole.SUPPORT,
+            2800, 38, 75, 160, 0.58, 375, e10, e5);
+        Hero h041 = mkHero(dm, "H041", "Yao", HeroRole.SUPPORT,
+            2700, 35, 70, 170, 0.62, 385, e5, e10);
+        Hero h042 = mkHero(dm, "H042", "Gui Guzi", HeroRole.SUPPORT,
+            2850, 42, 78, 145, 0.56, 370, e10, e2);
+        Hero h043 = mkHero(dm, "H043", "Sun Bin", HeroRole.SUPPORT,
+            2750, 36, 72, 165, 0.64, 390, e5, e9);
+        Hero h044 = mkHero(dm, "H044", "Liu Shan", HeroRole.SUPPORT,
+            2950, 44, 85, 130, 0.54, 360, e2, e5);
+        Hero h045 = mkHero(dm, "H045", "Tai Yi Zhen Ren", HeroRole.SUPPORT,
+            2820, 39, 76, 155, 0.59, 378, e10, e7);
 
         // --- Players ---
         Player p1 = new Player("P001", "DragonSlayer", "player123", LocalDate.of(2025, 1, 15),
             PlayerRank.DIAMOND, HeroRole.ASSASSIN);
         p1.setWinCount(85); p1.setLoseCount(40);
-        p1.addHero(h1);
-        p1.addHero(h6);
+        p1.addHero(h001);
+        p1.addHero(h006);
         dm.addPlayer(p1);
 
         Player p2 = new Player("P002", "MoonGoddess", "player123", LocalDate.of(2025, 2, 20),
             PlayerRank.PLATINUM, HeroRole.MAGE);
         p2.setWinCount(60); p2.setLoseCount(35);
-        p2.addHero(h2);
-        p2.addHero(h5);
+        p2.addHero(h002);
+        p2.addHero(h005);
         dm.addPlayer(p2);
 
         Player p3 = new Player("P003", "IronWall", "player123", LocalDate.of(2025, 3, 10),
             PlayerRank.GOLD, HeroRole.TANK);
         p3.setWinCount(30); p3.setLoseCount(28);
-        p3.addHero(h3);
+        p3.addHero(h003);
         dm.addPlayer(p3);
 
         Player p4 = new Player("P004", "StarArrow", "player123", LocalDate.of(2025, 1, 8),
             PlayerRank.MASTER, HeroRole.MARKSMAN);
         p4.setWinCount(120); p4.setLoseCount(45);
-        p4.addHero(h4);
-        p4.addHero(h1);
+        p4.addHero(h004);
+        p4.addHero(h001);
         dm.addPlayer(p4);
 
         Player p5 = new Player("P005", "HealingDew", "player123", LocalDate.of(2025, 4, 5),
             PlayerRank.SILVER, HeroRole.SUPPORT);
         p5.setWinCount(15); p5.setLoseCount(22);
-        p5.addHero(h5);
+        p5.addHero(h005);
         dm.addPlayer(p5);
 
         Player p6 = new Player("P006", "ShadowStrike", "player123", LocalDate.of(2025, 2, 14),
             PlayerRank.DIAMOND, HeroRole.ASSASSIN);
         p6.setWinCount(72); p6.setLoseCount(33);
-        p6.addHero(h1);
+        p6.addHero(h001);
         dm.addPlayer(p6);
 
         Player p7 = new Player("P007", "WarHorse", "player123", LocalDate.of(2025, 3, 22),
             PlayerRank.GOLD, HeroRole.WARRIOR);
         p7.setWinCount(42); p7.setLoseCount(38);
-        p7.addHero(h6);
+        p7.addHero(h006);
         dm.addPlayer(p7);
 
         Player p8 = new Player("P008", "PhoenixFire", "player123", LocalDate.of(2025, 5, 1),
             PlayerRank.BRONZE, HeroRole.MAGE);
         p8.setWinCount(8); p8.setLoseCount(18);
-        p8.addHero(h2);
+        p8.addHero(h002);
         dm.addPlayer(p8);
 
         // --- Teams ---
@@ -353,6 +446,159 @@ public class Main {
         System.out.println("  & \"$env:JAVA_HOME\\bin\\java\" -cp bin Main");
         System.out.println("=========================================");
         System.out.println();
+    }
+
+    // ========================================================================
+    //  Intelligent Hero Seeding
+    // ========================================================================
+
+    /**
+     * After loading data from CSV (or demo), checks the hero count.
+     * If fewer than 40 heroes are present, automatically injects the full
+     * 45-hero Honor of Kings roster and overwrites the CSV files.
+     *
+     * This provides transparent data migration — users upgrading from an
+     * older version with only 6 heroes get the full roster automatically.
+     */
+    private static void seedMissingHeroes(GameDataManager dm, FileStorageService fs) {
+        int count = dm.getHeroCount();
+        if (count >= 40) {
+            System.out.println("[INFO] Hero count: " + count + " — no seeding needed.");
+            return;
+        }
+
+        System.out.println("[INFO] Hero count: " + count + " (< 40). Seeding missing heroes...");
+
+        // Ensure base equipment exists (heroes reference these)
+        ensureEquipment(dm, "EQ001", "Infinity Blade", EquipmentType.ATTACK, 3000,
+            new String[]{"Attack", "CritChance"}, new int[]{110, 25});
+        ensureEquipment(dm, "EQ002", "Guardian Armor", EquipmentType.DEFENSE, 2200,
+            new String[]{"Defense", "HP"}, new int[]{250, 800});
+        ensureEquipment(dm, "EQ003", "Arcane Staff", EquipmentType.MAGIC, 2800,
+            new String[]{"AbilityPower", "Cooldown"}, new int[]{180, 10});
+        ensureEquipment(dm, "EQ004", "Swift Boots", EquipmentType.MOVEMENT, 1000,
+            new String[]{"MoveSpeed", "AttackSpeed"}, new int[]{60, 25});
+        ensureEquipment(dm, "EQ005", "Oracle Pendulum", EquipmentType.SUPPORT, 2100,
+            new String[]{"HP", "Cooldown"}, new int[]{500, 15});
+        ensureEquipment(dm, "EQ006", "Shadow Dagger", EquipmentType.ATTACK, 2500,
+            new String[]{"Attack", "CritChance", "AttackSpeed"}, new int[]{80, 20, 15});
+        ensureEquipment(dm, "EQ007", "Frost Staff", EquipmentType.MAGIC, 2600,
+            new String[]{"AbilityPower", "Slow", "HP"}, new int[]{150, 30, 300});
+        ensureEquipment(dm, "EQ008", "Titan Plate", EquipmentType.DEFENSE, 2800,
+            new String[]{"HP", "Defense"}, new int[]{1200, 180});
+        ensureEquipment(dm, "EQ009", "Wind Chaser", EquipmentType.MOVEMENT, 1200,
+            new String[]{"MoveSpeed", "AttackSpeed"}, new int[]{80, 30});
+        ensureEquipment(dm, "EQ010", "Holy Grail", EquipmentType.SUPPORT, 2300,
+            new String[]{"HP", "Heal", "Cooldown"}, new int[]{600, 25, 10});
+
+        Equipment e1 = dm.getEquipmentById("EQ001"), e2 = dm.getEquipmentById("EQ002"),
+                  e3 = dm.getEquipmentById("EQ003"), e4 = dm.getEquipmentById("EQ004"),
+                  e5 = dm.getEquipmentById("EQ005"), e6 = dm.getEquipmentById("EQ006"),
+                  e7 = dm.getEquipmentById("EQ007"), e8 = dm.getEquipmentById("EQ008"),
+                  e9 = dm.getEquipmentById("EQ009"), e10 = dm.getEquipmentById("EQ010");
+
+        int added = 0;
+
+        // Tanks (7)
+        added += seedHero(dm, "H003", "Xiang Yu", HeroRole.TANK, 5000, 90, 220, 0, 0.55, 340, e2, e8);
+        added += seedHero(dm, "H007", "Lian Po", HeroRole.TANK, 5200, 85, 240, 0, 0.50, 335, e2, e5);
+        added += seedHero(dm, "H008", "Bai Qi", HeroRole.TANK, 4800, 95, 210, 0, 0.58, 345, e8, e5);
+        added += seedHero(dm, "H009", "Zhang Fei", HeroRole.TANK, 5500, 80, 250, 0, 0.48, 330, e2, e8);
+        added += seedHero(dm, "H010", "Niu Mo", HeroRole.TANK, 5100, 88, 230, 0, 0.52, 338, e5, e8);
+        added += seedHero(dm, "H011", "Liu Bang", HeroRole.TANK, 4600, 92, 200, 0, 0.60, 350, e2, e10);
+        added += seedHero(dm, "H012", "Zhuang Zhou", HeroRole.TANK, 4700, 78, 215, 40, 0.56, 342, e8, e10);
+
+        // Warriors (8)
+        added += seedHero(dm, "H006", "Guan Yu", HeroRole.WARRIOR, 4000, 140, 140, 0, 0.70, 420, e1, e2);
+        added += seedHero(dm, "H013", "Lu Bu", HeroRole.WARRIOR, 4200, 150, 135, 0, 0.65, 380, e1, e8);
+        added += seedHero(dm, "H014", "Zhao Yun", HeroRole.WARRIOR, 3800, 145, 130, 0, 0.72, 400, e1, e6);
+        added += seedHero(dm, "H015", "Dian Wei", HeroRole.WARRIOR, 4400, 135, 145, 0, 0.62, 370, e2, e8);
+        added += seedHero(dm, "H016", "Kai", HeroRole.WARRIOR, 4100, 155, 125, 0, 0.68, 385, e1, e6);
+        added += seedHero(dm, "H017", "Cao Cao", HeroRole.WARRIOR, 3900, 142, 132, 0, 0.75, 395, e1, e4);
+        added += seedHero(dm, "H018", "Hua Mulan", HeroRole.WARRIOR, 3700, 148, 120, 0, 0.78, 410, e6, e9);
+        added += seedHero(dm, "H019", "Li Xin", HeroRole.WARRIOR, 4000, 138, 138, 0, 0.70, 390, e1, e2);
+
+        // Assassins (8)
+        added += seedHero(dm, "H001", "Li Bai", HeroRole.ASSASSIN, 3200, 170, 90, 0, 0.85, 390, e1, e4);
+        added += seedHero(dm, "H020", "A Ke", HeroRole.ASSASSIN, 3100, 175, 80, 0, 0.90, 400, e6, e9);
+        added += seedHero(dm, "H021", "Han Xin", HeroRole.ASSASSIN, 3300, 165, 85, 0, 0.88, 420, e1, e4);
+        added += seedHero(dm, "H022", "Lan", HeroRole.ASSASSIN, 3400, 160, 88, 0, 0.82, 410, e1, e6);
+        added += seedHero(dm, "H023", "Pei Qinhu", HeroRole.ASSASSIN, 3250, 168, 82, 0, 0.86, 395, e6, e9);
+        added += seedHero(dm, "H024", "Yuan Ge", HeroRole.ASSASSIN, 3150, 172, 78, 0, 0.92, 405, e1, e4);
+        added += seedHero(dm, "H025", "Sima Yi", HeroRole.ASSASSIN, 3280, 158, 86, 50, 0.84, 388, e6, e3);
+        added += seedHero(dm, "H026", "Jing Ke", HeroRole.ASSASSIN, 3050, 180, 75, 0, 0.95, 415, e1, e9);
+
+        // Mages (8)
+        added += seedHero(dm, "H002", "Diao Chan", HeroRole.MAGE, 2800, 50, 70, 200, 0.65, 360, e3, e5);
+        added += seedHero(dm, "H027", "Wang Zhaojun", HeroRole.MAGE, 2700, 45, 65, 210, 0.62, 355, e3, e7);
+        added += seedHero(dm, "H028", "Xiao Qiao", HeroRole.MAGE, 2650, 48, 60, 215, 0.68, 365, e7, e3);
+        added += seedHero(dm, "H029", "Angela", HeroRole.MAGE, 2600, 42, 58, 230, 0.60, 350, e3, e10);
+        added += seedHero(dm, "H030", "Mo Zi", HeroRole.MAGE, 2900, 55, 75, 185, 0.58, 345, e3, e5);
+        added += seedHero(dm, "H031", "Zhang Liang", HeroRole.MAGE, 2750, 46, 68, 205, 0.64, 358, e7, e10);
+        added += seedHero(dm, "H032", "Gan Jiang Mo Ye", HeroRole.MAGE, 2680, 52, 62, 220, 0.66, 362, e3, e7);
+        added += seedHero(dm, "H033", "Zhou Yu", HeroRole.MAGE, 2720, 49, 64, 208, 0.63, 356, e7, e3);
+
+        // Marksmen (7)
+        added += seedHero(dm, "H004", "Hou Yi", HeroRole.MARKSMAN, 3000, 160, 60, 0, 0.95, 370, e1, e4);
+        added += seedHero(dm, "H034", "Lu Ban", HeroRole.MARKSMAN, 2900, 155, 55, 0, 1.05, 365, e1, e6);
+        added += seedHero(dm, "H035", "Marco Polo", HeroRole.MARKSMAN, 3100, 150, 58, 0, 0.98, 380, e6, e9);
+        added += seedHero(dm, "H036", "Sun Shangxiang", HeroRole.MARKSMAN, 2950, 158, 52, 0, 1.02, 375, e1, e9);
+        added += seedHero(dm, "H037", "Gongsun Li", HeroRole.MARKSMAN, 2850, 162, 48, 0, 1.08, 385, e1, e4);
+        added += seedHero(dm, "H038", "Meng Ya", HeroRole.MARKSMAN, 3050, 148, 62, 0, 0.92, 368, e6, e4);
+        added += seedHero(dm, "H039", "Yu Ji", HeroRole.MARKSMAN, 2980, 153, 56, 0, 0.96, 372, e1, e6);
+
+        // Supports (7)
+        added += seedHero(dm, "H005", "Cai Wenji", HeroRole.SUPPORT, 2900, 40, 80, 150, 0.60, 380, e5, e2);
+        added += seedHero(dm, "H040", "Ming Shiyin", HeroRole.SUPPORT, 2800, 38, 75, 160, 0.58, 375, e10, e5);
+        added += seedHero(dm, "H041", "Yao", HeroRole.SUPPORT, 2700, 35, 70, 170, 0.62, 385, e5, e10);
+        added += seedHero(dm, "H042", "Gui Guzi", HeroRole.SUPPORT, 2850, 42, 78, 145, 0.56, 370, e10, e2);
+        added += seedHero(dm, "H043", "Sun Bin", HeroRole.SUPPORT, 2750, 36, 72, 165, 0.64, 390, e5, e9);
+        added += seedHero(dm, "H044", "Liu Shan", HeroRole.SUPPORT, 2950, 44, 85, 130, 0.54, 360, e2, e5);
+        added += seedHero(dm, "H045", "Tai Yi Zhen Ren", HeroRole.SUPPORT, 2820, 39, 76, 155, 0.59, 378, e10, e7);
+
+        System.out.println("[INFO] Seeded " + added + " new heroes. Total: " + dm.getHeroCount());
+
+        // Persist the upgrade immediately
+        try {
+            fs.saveAll(dm);
+            System.out.println("[INFO] Upgraded hero data saved to disk.");
+        } catch (IOException e) {
+            System.err.println("[WARN] Could not save upgraded hero data: " + e.getMessage());
+        }
+    }
+
+    /** Adds a single hero if it doesn't already exist. Returns 1 if added, 0 if skipped. */
+    private static int seedHero(GameDataManager dm, String id, String name, HeroRole role,
+            int hp, int atk, int def, int ap, double aspd, int spd,
+            Equipment... equipment) {
+        if (dm.getHeroById(id) != null) return 0;
+        Hero h = new Hero(id, name, role, new HeroStats(hp, atk, def, ap, aspd, spd));
+        for (Equipment e : equipment) h.addRecommendedEquipment(e);
+        dm.addHero(h);
+        return 1;
+    }
+
+    /** Adds an equipment item if it doesn't already exist. */
+    private static void ensureEquipment(GameDataManager dm, String id, String name,
+            EquipmentType type, int price, String[] statNames, int[] statValues) {
+        if (dm.getEquipmentById(id) != null) return;
+        Equipment eq = new Equipment(id, name, type, price);
+        for (int i = 0; i < statNames.length; i++) eq.addStatBonus(statNames[i], statValues[i]);
+        dm.addEquipment(eq);
+    }
+
+    // ========================================================================
+    //  Hero Factory Helper  (used by loadDemoData)
+    // ========================================================================
+
+    private static Hero mkHero(GameDataManager dm, String id, String name, HeroRole role,
+            int hp, int atk, int def, int ap, double aspd, int spd,
+            Equipment... equipment) {
+        Hero h = new Hero(id, name, role,
+            new HeroStats(hp, atk, def, ap, aspd, spd));
+        for (Equipment e : equipment) h.addRecommendedEquipment(e);
+        dm.addHero(h);
+        return h;
     }
 
     // ========================================================================
