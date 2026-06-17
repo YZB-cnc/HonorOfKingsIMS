@@ -77,7 +77,7 @@ Accepted the diagnosis and solution. Will use `javac -encoding UTF-8 ...` for al
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Implementation Agent
-Related Commit: [Pending UI Fix Commit]
+Related Commit: d97b776
 
 ### My Prompt
 I conducted a manual test of the GUI and found three critical UI/UX issues: (1) High-DPI font scaling — fonts are too small on high-resolution screens, need global font size increase via UIManager. (2) Button visibility — the login button text is white on a white background, need explicit high-contrast colors. (3) Mock credentials — there is no registration entry visible; need to print at least one Admin and one Player account's ID and password to the console at startup so I can log in.
@@ -87,3 +87,18 @@ Made three targeted fixes across 2 files, compiling cleanly. (1) High-DPI font s
 
 ### My Decision
 Accepted all three fixes. Compiled and tested — fonts scale properly, login button is dark blue with white text, and credentials are printed to console on every launch.
+
+## Prompt 7
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Documentation Assistant
+Related Commit: [Pending Docs Commit]
+
+### My Prompt
+Finalize the README.md according to the coursework's Appendix C structure. Include: Project Overview, How to Run (with javac -encoding UTF-8 and java commands), Default Login Accounts (explicit Admin and Player credentials), Implemented Features (lookup, data management, GUI, File I/O), Java Concepts Used, AI Usage Summary, and Known Limitations.
+
+### AI Response Summary
+Overwrote README.md with a comprehensive 8-section document: (1) Project Overview — describes the Honor of Kings IMS as a Java desktop app for managing competitive game data with a layered Model-Service-View architecture diagram. (2) How to Run — includes prerequisites (Java 8+), exact compilation command with -encoding UTF-8 flag and explanation of why it is needed on Windows, run command, and first-launch behavior description with a table showing the auto-generated demo dataset counts (5 equipment, 6 heroes, 8 players, 3 teams, 4 matches, 2 admins). (3) Default Login Accounts — two tables with all 2 admin accounts (A001 AdminMaster Super Admin, A002 ModHelper Moderator) and all 8 player accounts (P001-P008 across Bronze to Master) with explicit IDs, names, ranks, and passwords (admin123 / player123). (4) Implemented Features — core features table (Player Lookup, Team Overview, Hero Browser, Leaderboard, Data Management, Authentication) plus Extra Credit 10.3 (Swing GUI with CardLayout, 4-tab dashboard, JTable display) and 10.4 (Data Persistence via CSV, two-pass loading, auto-save on close). (5) Java Concepts Used — detailed tables for Inheritance & Polymorphism, Interfaces (Identifiable/Persistable/Searchable with implementors), Collections (HashMap, ArrayList, Map, Set), Enums (all 5 with displayName), File I/O (java.nio.file.Files, UTF-8), Swing GUI components, and additional concepts (constructor injection, callbacks, immutable pattern, defensive copies, two-pass loading). (6) AI Usage Summary — table of all 4 agent roles (Architect, Implementation, Testing/Reviewer, Documentation) with their contributions, plus disclaimer that all AI-generated code was reviewed and tested by the human developer. (7) Known Limitations — 8 documented limitations (hardcoded passwords, no GUI CRUD forms, MatchRecord fromCsvRow placeholder, thread safety, Java 8 constraints, Metal L&F trade-off, deferred StatisticsService, CSV injection risk) with explanations.
+
+### My Decision
+Accepted the README.md and integrated into the project root.

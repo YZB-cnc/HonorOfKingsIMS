@@ -88,7 +88,7 @@ Related commits:
 3. Console credential output — Added `printCredentials()` method in Main.java that prints a formatted Unicode box to System.out after data loading. Lists all Admin accounts (ID, name, level, password: admin123) and all Player accounts (ID, name, rank, password: player123). Runs on every launch, both first-run (demo data) and subsequent (CSV-loaded).
 
 Related commits:
-- [Pending UI Fix Commit] [Fix] UI fixes: High-DPI font scaling, button visibility, console credentials
+- d97b776 [Fix] UI fixes: High-DPI font scaling, button visibility, console credentials
 
 ## Testing/Reviewer Agent
 Main contribution:
@@ -112,3 +112,29 @@ I reviewed and accepted the code/design.
 
 Related commits:
 - d66f35a [Docs] document Windows GBK encoding issue and -encoding UTF-8 compiler flag
+
+## Documentation Agent
+Main contribution:
+Authored the comprehensive project README.md following the coursework's Appendix C structure with 8 sections:
+
+1. **Project Overview** — Describes the Honor of Kings IMS as a Java desktop app for competitive game data management with a layered Model-Service-View architecture diagram in ASCII art.
+2. **How to Run** — Exact compilation and run commands: `javac -encoding UTF-8 -d bin -sourcepath src src/Main.java` (with explanation of why -encoding UTF-8 is necessary on Windows GBK systems) and `java -cp bin Main`. Documents first-launch behavior including auto-generated demo dataset counts in a table.
+3. **Default Login Accounts** — Complete credential tables: 2 admin accounts (A001/A002 with admin123 password) and 8 player accounts (P001–P008 covering all 7 ranks from Bronze to Master with player123 password). Each entry includes ID, display name, rank/level.
+4. **Implemented Features** — Core features table (Player Lookup, Team Overview, Hero Browser, Leaderboard, Data Management, Authentication) plus detailed descriptions of Extra Credit 10.3 (Swing GUI — CardLayout navigation, 4-tab dashboard, JTable-based data display) and 10.4 (Data Persistence — CSV file I/O, two-pass loading, auto-save on close).
+5. **Java Concepts Used** — Structured reference covering Inheritance & Polymorphism (abstract Person→Player/Admin), Interfaces (Identifiable/Persistable/Searchable with implementor tables), Collections (HashMap/ArrayList/Map/Set usage), Enums (all 5 with displayName pattern), File I/O (java.nio.file.Files), Swing GUI components (JFrame/CardLayout/JTabbedPane/JTable/JSplitPane/GridBagLayout), and additional patterns (constructor injection, callbacks, immutable objects, defensive copies, two-pass loading).
+6. **AI Usage Summary** — Table summarizing all 4 AI agent roles (Architect, Implementation, Testing/Reviewer, Documentation Agent) with their contributions, plus attribution that all AI-generated code was human-reviewed.
+7. **Known Limitations** — 8 documented limitations: hardcoded passwords, no GUI CRUD forms, MatchRecord fromCsvRow placeholder, thread safety gaps, Java 8 compatibility constraints, Metal L&F trade-off (vs Windows L&F), deferred StatisticsService, CSV injection risk from special characters in entity names.
+
+Also maintained throughout the project:
+- `ai/prompts.md` — 7 structured prompt records with timestamps, commit hashes, prompts, AI responses, and human decisions
+- `ai/agent-log.md` — 4 agent role sections (Architect, Implementation, Testing/Reviewer, Documentation) with detailed technical contributions
+- `docs/plan.md` — Finalized UML diagrams, class responsibility breakdown, architecture evaluation for extra credits
+- `CLAUDE.md` — Project-level guidance for future Claude Code sessions
+
+All documentation follows consistent formatting standards with ASCII diagrams, markdown tables, and structured commit references.
+
+Human decision:
+I reviewed and accepted the code/design.
+
+Related commits:
+- [Pending Docs Commit] [Docs] finalize README.md with Appendix C structure, login credentials, and known limitations
