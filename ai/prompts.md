@@ -212,7 +212,7 @@ Accepted both fixes. Profile delete tab is now clean, and User Management tab ap
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Implementation Agent
-Related Commit: [Pending Nav Fix Commit]
+Related Commit: 979e92e
 
 ### My Prompt
 Super Admin navigation integration FAILED again — UserManagementPanel still not found. Must implement dynamic tab updates: create a method explicitly called IMMEDIATELY after successful login that checks user role, adds tab if Super Admin, removes if not.
@@ -222,3 +222,29 @@ Investigated the full call chain: LoginPanel.attemptLogin() → authService.logi
 
 ### My Decision
 Accepted the fix with revalidate/repaint and debug logging. Tab should now appear after Super Admin login.
+
+## Prompt 16
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Implementation Agent
+Related Commit: [Pending Phase 2 Commit]
+
+### My Prompt
+Two-part request: (Part A) Document the successful fix of the 5th "Account Management" tab from the previous conversation (the tab was renamed from "User Mgmt" to "Account Management" and moved from DashboardPanel constructor/refreshAll into MainFrame.onLoginSuccess/onLogout with explicit addAccountManagementTab/removeAccountManagementTab public methods). (Part B) Implement Phase 2: Team Overview UI overhaul with JSplitPane (team list on left, member JTable on right), and Add/Edit/Delete CRUD buttons in both Player Lookup and Team Overview panels — visible only to Admin users, with all modifications persisted via FileStorageService.saveAll().
+
+### AI Response Summary
+**(Part A) 5th Tab Fix:** The UserManagementPanel was renamed to "Account Management" and is now added as the 5th tab via `DashboardPanel.addAccountManagementTab()`, called directly from `MainFrame.onLoginSuccess()` when `authService.isSuperAdmin()` returns true (right after `cardLayout.show("dashboard")`, before `refreshAll()`). On logout, `MainFrame.onLogout()` calls `dashboardPanel.removeAccountManagementTab()` before clearing the session. This ensures the tab is added/removed at the exact point of login/logout rather than buried in a refresh cycle. Both methods call `tabbedPane.revalidate()` + `tabbedPane.repaint()` to trigger Swing rendering. The tab is named "Account Management" (not "User Mgmt") per user specification and handles system login account credentials.
+
+**(Part B) Team UI Overhaul + Player/Team CRUD:**
+(1) Team Overview tab redesigned with JSplitPane: left panel shows teams in a JTable (ID, Name, W/L, Win Rate columns, searchable); right panel shows selected team's info (name, date, record) in a JTextArea above a member JTable (ID, Name, Rank, Win Rate, Role columns). Selection-driven — clicking a team in the left table updates the right detail and member roster.
+
+(2) Player CRUD: three buttons (Add Player, Edit Player, Delete Player) added to Player Lookup tab's search bar, right-aligned. Add Player opens a dialog with fields: ID, Username, Password, Rank (combo), Preferred Role (combo) — delegates to authService.registerPlayer(). Edit Player opens dialog pre-filled with selected player's name/rank/role. Delete Player shows confirmation dialog then calls dataManager.removePlayer(). All operations call saveData() which triggers fileService.saveAll(dataManager).
+
+(3) Team CRUD: three buttons (Add Team, Edit Team, Delete Team) added to Team Overview tab's search bar, right-aligned. Add Team opens dialog with ID and Name fields, creates Team with LocalDate.now(). Edit Team opens dialog with name + wins/losses fields. Delete Team shows confirmation (warns players become free agents), calls dataManager.removeTeam(). Save after each operation.
+
+(4) Admin gating: `updateAdminButtons()` sets button visibility based on `authService.isAdmin()` — called from `refreshAll()` which runs after every login. Regular players see only search/view. Buttons use `setVisible(admin)` to toggle.
+
+(5) `saveData()` helper method wraps `fileService.saveAll(dataManager)` with IOException handling, used after every CRUD operation. DashboardPanel rewritten completely (~580 lines) with new fields for admin buttons, team list table, team member table, and selectedTeam tracking.
+
+### My Decision
+Accepted Phase 2 implementation. Team Overview now uses JSplitPane with member roster table. Player and Team CRUD operational with admin-gated buttons and persistent save.

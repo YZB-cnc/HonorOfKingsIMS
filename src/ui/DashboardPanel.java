@@ -8,12 +8,16 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.io.IOException;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
 /**
  * Main dashboard panel with tabbed sections for Player Lookup,
  * Team Overview, Hero Browser, and Leaderboard.
+ * Admin users see Add/Edit/Delete buttons for Player and Team CRUD.
  */
 public class DashboardPanel extends JPanel {
 
@@ -31,10 +35,17 @@ public class DashboardPanel extends JPanel {
     private JTable playerTable;
     private DefaultTableModel playerTableModel;
     private JTextArea playerDetailArea;
+    private JButton addPlayerBtn, editPlayerBtn, deletePlayerBtn;
 
     // --- Team Overview components ---
     private JTextField teamSearchField;
+    private JTable teamListTable;
+    private DefaultTableModel teamListTableModel;
+    private JTable teamMemberTable;
+    private DefaultTableModel teamMemberTableModel;
     private JTextArea teamDetailArea;
+    private JButton addTeamBtn, editTeamBtn, deleteTeamBtn;
+    private Team selectedTeam;
 
     // --- Hero Browser components ---
     private JTextField heroSearchField;
@@ -47,7 +58,7 @@ public class DashboardPanel extends JPanel {
     private DefaultTableModel leaderboardTableModel;
 
     // --- Top bar components ---
-    private JLabel userLabel;  // updated dynamically after login
+    private JLabel userLabel;
 
     public DashboardPanel(AuthenticationService authService,
                           SearchService searchService,
@@ -61,11 +72,8 @@ public class DashboardPanel extends JPanel {
         this.onLogout = onLogout;
 
         setLayout(new BorderLayout());
-
-        // --- Top bar ---
         add(createTopBar(), BorderLayout.NORTH);
 
-        // --- Tabbed content ---
         tabbedPane = new JTabbedPane();
         tabbedPane.setFont(new Font("SansSerif", Font.PLAIN, 14));
 
@@ -86,20 +94,17 @@ public class DashboardPanel extends JPanel {
         bar.setBackground(new Color(30, 60, 120));
         bar.setBorder(new EmptyBorder(10, 16, 10, 16));
 
-        // User info (left) — field is updated after login via updateUserInfo()
         userLabel = new JLabel();
         updateUserInfo();
         userLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
         userLabel.setForeground(Color.WHITE);
         bar.add(userLabel, BorderLayout.WEST);
 
-        // Data summary (center)
         JLabel summaryLabel = new JLabel(dataManager.getDataSummary(), SwingConstants.CENTER);
         summaryLabel.setFont(new Font("SansSerif", Font.PLAIN, 12));
         summaryLabel.setForeground(new Color(200, 210, 230));
         bar.add(summaryLabel, BorderLayout.CENTER);
 
-        // Right-side buttons: Profile + Logout
         JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         rightPanel.setOpaque(false);
 
@@ -122,73 +127,68 @@ public class DashboardPanel extends JPanel {
         rightPanel.add(logoutButton);
 
         bar.add(rightPanel, BorderLayout.EAST);
-
         return bar;
     }
 
     private void openProfileDialog() {
         ProfileDialog dialog = new ProfileDialog(
-            (JFrame) SwingUtilities.getWindowAncestor(this),
-            authService,
-            () -> {
-                // Called after username change or account deletion
+            (JFrame) SwingUtilities.getWindowAncestor(this), authService, () -> {
                 updateUserInfo();
-                try {
-                    fileService.saveAll(dataManager);
-                } catch (java.io.IOException ex) {
-                    System.err.println("[WARN] Save failed: " + ex.getMessage());
-                }
-                if (!authService.isLoggedIn()) {
-                    onLogout.run();  // account was deleted — force logout
-                }
+                saveData();
+                if (!authService.isLoggedIn()) onLogout.run();
             });
         dialog.setVisible(true);
-        // Refresh after dialog closes (changes may have been made)
         updateUserInfo();
         refreshAll();
     }
 
     // ========================================================================
-    //  Tab 1: Player Lookup
+    //  Tab 1: Player Lookup  (with Admin CRUD)
     // ========================================================================
 
     private JPanel createPlayerLookupTab() {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
         panel.setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        // Top: search bar
+        // Top bar: search + admin buttons
+        JPanel topBar = new JPanel(new BorderLayout(8, 0));
         JPanel searchBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         searchBar.add(new JLabel("Search:"));
         playerSearchField = new JTextField(20);
-        playerSearchField.setFont(new Font("SansSerif", Font.PLAIN, 14));
         searchBar.add(playerSearchField);
+        JButton searchBtn = new JButton("Search");
+        searchBtn.addActionListener(e -> refreshPlayerTable());
+        searchBar.add(searchBtn);
+        JButton showAllBtn = new JButton("Show All");
+        showAllBtn.addActionListener(e -> { playerSearchField.setText(""); refreshPlayerTable(); });
+        searchBar.add(showAllBtn);
+        topBar.add(searchBar, BorderLayout.WEST);
 
-        JButton searchButton = new JButton("Search");
-        searchButton.addActionListener(e -> refreshPlayerTable());
-        searchBar.add(searchButton);
+        JPanel adminBar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
+        addPlayerBtn = new JButton("Add Player");
+        addPlayerBtn.addActionListener(e -> addPlayerDialog());
+        adminBar.add(addPlayerBtn);
+        editPlayerBtn = new JButton("Edit Player");
+        editPlayerBtn.addActionListener(e -> editPlayerDialog());
+        adminBar.add(editPlayerBtn);
+        deletePlayerBtn = new JButton("Delete Player");
+        deletePlayerBtn.setForeground(Color.RED);
+        deletePlayerBtn.addActionListener(e -> deletePlayerDialog());
+        adminBar.add(deletePlayerBtn);
+        topBar.add(adminBar, BorderLayout.EAST);
 
-        JButton showAllButton = new JButton("Show All");
-        showAllButton.addActionListener(e -> {
-            playerSearchField.setText("");
-            refreshPlayerTable();
-        });
-        searchBar.add(showAllButton);
+        updateAdminButtons();
+        panel.add(topBar, BorderLayout.NORTH);
 
-        panel.add(searchBar, BorderLayout.NORTH);
-
-        // Center: table + detail split pane
-        String[] columns = {"ID", "Name", "Rank", "W/L", "Win Rate", "Team"};
-        playerTableModel = new DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int col) { return false; }
+        // Table + detail split
+        String[] cols = {"ID", "Name", "Rank", "W/L", "Win Rate", "Team"};
+        playerTableModel = new DefaultTableModel(cols, 0) {
+            public boolean isCellEditable(int r, int c) { return false; }
         };
         playerTable = new JTable(playerTableModel);
-        playerTable.setFont(new Font("SansSerif", Font.PLAIN, 13));
         playerTable.setRowHeight(24);
-        playerTable.getTableHeader().setFont(new Font("SansSerif", Font.BOLD, 13));
-        playerTable.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) showPlayerDetail();
-        });
+        playerTable.getSelectionModel().addListSelectionListener(
+            e -> { if (!e.getValueIsAdjusting()) showPlayerDetail(); });
         JScrollPane tableScroll = new JScrollPane(playerTable);
 
         playerDetailArea = new JTextArea();
@@ -197,49 +197,113 @@ public class DashboardPanel extends JPanel {
         playerDetailArea.setBorder(new TitledBorder("Player Details"));
         JScrollPane detailScroll = new JScrollPane(playerDetailArea);
 
-        JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
-            tableScroll, detailScroll);
-        splitPane.setResizeWeight(0.6);
-        splitPane.setDividerLocation(300);
-
-        panel.add(splitPane, BorderLayout.CENTER);
+        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, tableScroll, detailScroll);
+        split.setResizeWeight(0.6);
+        split.setDividerLocation(300);
+        panel.add(split, BorderLayout.CENTER);
 
         return panel;
     }
 
+    private void updateAdminButtons() {
+        boolean admin = authService.isAdmin();
+        addPlayerBtn.setVisible(admin);
+        editPlayerBtn.setVisible(admin);
+        deletePlayerBtn.setVisible(admin);
+    }
+
+    // --- Player CRUD dialogs ---
+
+    private void addPlayerDialog() {
+        JTextField idF = new JTextField(15), nameF = new JTextField(15);
+        JPasswordField pwF = new JPasswordField(15);
+        JComboBox<PlayerRank> rankC = new JComboBox<>(PlayerRank.values());
+        JComboBox<HeroRole> roleC = new JComboBox<>(HeroRole.values());
+
+        JPanel p = new JPanel(new GridLayout(5, 2, 6, 6));
+        p.add(new JLabel("ID:"));          p.add(idF);
+        p.add(new JLabel("Username:"));    p.add(nameF);
+        p.add(new JLabel("Password:"));    p.add(pwF);
+        p.add(new JLabel("Rank:"));         p.add(rankC);
+        p.add(new JLabel("Preferred Role:")); p.add(roleC);
+
+        if (JOptionPane.showConfirmDialog(this, p, "Add Player",
+                JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+
+        String result = authService.registerPlayer(idF.getText().trim(), nameF.getText().trim(),
+            new String(pwF.getPassword()), (PlayerRank) rankC.getSelectedItem(),
+            (HeroRole) roleC.getSelectedItem());
+        if (result != null) {
+            JOptionPane.showMessageDialog(this, result, "Error", JOptionPane.ERROR_MESSAGE);
+        } else {
+            saveData(); refreshPlayerTable();
+        }
+    }
+
+    private void editPlayerDialog() {
+        int row = playerTable.getSelectedRow();
+        if (row < 0) { JOptionPane.showMessageDialog(this, "Select a player first."); return; }
+        Player pl = dataManager.getPlayerById((String) playerTableModel.getValueAt(row, 0));
+        if (pl == null) return;
+
+        JTextField nameF = new JTextField(pl.getName(), 15);
+        JComboBox<PlayerRank> rankC = new JComboBox<>(PlayerRank.values());
+        rankC.setSelectedItem(pl.getRank());
+        JComboBox<HeroRole> roleC = new JComboBox<>(HeroRole.values());
+        roleC.setSelectedItem(pl.getPreferredRole());
+
+        JPanel p = new JPanel(new GridLayout(3, 2, 6, 6));
+        p.add(new JLabel("Username:"));    p.add(nameF);
+        p.add(new JLabel("Rank:"));         p.add(rankC);
+        p.add(new JLabel("Preferred Role:")); p.add(roleC);
+
+        if (JOptionPane.showConfirmDialog(this, p, "Edit Player " + pl.getId(),
+                JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+
+        pl.setName(nameF.getText().trim());
+        pl.setRank((PlayerRank) rankC.getSelectedItem());
+        pl.setPreferredRole((HeroRole) roleC.getSelectedItem());
+        saveData(); refreshPlayerTable(); showPlayerDetail();
+    }
+
+    private void deletePlayerDialog() {
+        int row = playerTable.getSelectedRow();
+        if (row < 0) { JOptionPane.showMessageDialog(this, "Select a player first."); return; }
+        String id = (String) playerTableModel.getValueAt(row, 0);
+        Player pl = dataManager.getPlayerById(id);
+        if (pl == null) return;
+
+        if (JOptionPane.showConfirmDialog(this,
+                "Delete player \"" + pl.getName() + "\" (" + id + ")?\nThis cannot be undone.",
+                "Confirm Delete", JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) return;
+
+        dataManager.removePlayer(id);
+        saveData(); refreshPlayerTable();
+        playerDetailArea.setText("");
+    }
+
+    // --- Player table ---
+
     private void refreshPlayerTable() {
-        String keyword = playerSearchField.getText().trim();
+        String kw = playerSearchField.getText().trim();
         playerTableModel.setRowCount(0);
-
-        List<Player> results = keyword.isEmpty()
-            ? dataManager.getAllPlayers()
-            : searchService.searchPlayers(keyword);
-
+        List<Player> results = kw.isEmpty() ? dataManager.getAllPlayers()
+            : searchService.searchPlayers(kw);
         for (Player p : results) {
-            playerTableModel.addRow(new Object[]{
-                p.getId(),
-                p.getName(),
-                p.getRank().getDisplayName(),
-                p.getWinCount() + "/" + p.getLoseCount(),
+            playerTableModel.addRow(new Object[]{p.getId(), p.getName(),
+                p.getRank().getDisplayName(), p.getWinCount() + "/" + p.getLoseCount(),
                 String.format("%.1f%%", p.getWinRate()),
-                p.isFreeAgent() ? "Free Agent" : p.getTeam().getName()
-            });
+                p.isFreeAgent() ? "Free Agent" : p.getTeam().getName()});
         }
-        if (playerTable.getRowCount() > 0) {
-            playerTable.setRowSelectionInterval(0, 0);
-        }
+        if (playerTable.getRowCount() > 0) playerTable.setRowSelectionInterval(0, 0);
     }
 
     private void showPlayerDetail() {
         int row = playerTable.getSelectedRow();
-        if (row < 0) {
-            playerDetailArea.setText("");
-            return;
-        }
-        String playerId = (String) playerTableModel.getValueAt(row, 0);
-        Player p = dataManager.getPlayerById(playerId);
+        if (row < 0) { playerDetailArea.setText(""); return; }
+        Player p = dataManager.getPlayerById((String) playerTableModel.getValueAt(row, 0));
         if (p == null) return;
-
         StringBuilder sb = new StringBuilder();
         sb.append("ID: ").append(p.getId()).append("\n");
         sb.append("Name: ").append(p.getName()).append("\n");
@@ -249,124 +313,208 @@ public class DashboardPanel extends JPanel {
         sb.append("Preferred Role: ").append(p.getPreferredRole().getDisplayName()).append("\n");
         sb.append("Record: ").append(p.getWinCount()).append("W / ")
           .append(p.getLoseCount()).append("L");
-        if (p.getTotalGames() > 0) {
+        if (p.getTotalGames() > 0)
             sb.append(" (").append(String.format("%.1f%%", p.getWinRate())).append(")");
-        }
-        sb.append("\n");
-        sb.append("Team: ").append(p.isFreeAgent() ? "Free Agent" : p.getTeam().getName()).append("\n");
+        sb.append("\nTeam: ").append(p.isFreeAgent() ? "Free Agent" : p.getTeam().getName()).append("\n");
         sb.append("Hero Pool (").append(p.getHeroPool().size()).append("): ");
         for (int i = 0; i < p.getHeroPool().size(); i++) {
             if (i > 0) sb.append(", ");
             sb.append(p.getHeroPool().get(i).getName());
         }
         sb.append("\n");
-
-        // Match history
-        List<MatchRecord> history = searchService.getPlayerMatchHistory(p.getId());
-        sb.append("Match History (").append(history.size()).append(" matches):\n");
-        int count = 0;
-        for (MatchRecord m : history) {
-            if (count++ >= 10) { sb.append("  ... and ").append(history.size() - 10).append(" more\n"); break; }
+        List<MatchRecord> hist = searchService.getPlayerMatchHistory(p.getId());
+        sb.append("Match History (").append(hist.size()).append("):\n");
+        int n = 0;
+        for (MatchRecord m : hist) {
+            if (n++ >= 10) { sb.append("  ... and ").append(hist.size() - 10).append(" more\n"); break; }
             sb.append("  ").append(m.getDate()).append(" | ")
               .append(m.getTeamA().getName()).append(" vs ").append(m.getTeamB().getName());
-            if (m.getMvp() != null && m.getMvp().getId().equals(p.getId())) {
-                sb.append(" ★MVP");
-            }
+            if (m.getMvp() != null && m.getMvp().getId().equals(p.getId())) sb.append(" ★MVP");
             sb.append("\n");
         }
-
         playerDetailArea.setText(sb.toString());
         playerDetailArea.setCaretPosition(0);
     }
 
     // ========================================================================
-    //  Tab 2: Team Overview
+    //  Tab 2: Team Overview  (JSplitPane overhaul + Admin CRUD)
     // ========================================================================
 
     private JPanel createTeamOverviewTab() {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
         panel.setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        // Search bar
+        // Top bar
+        JPanel topBar = new JPanel(new BorderLayout(8, 0));
         JPanel searchBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        searchBar.add(new JLabel("Team Search:"));
+        searchBar.add(new JLabel("Search:"));
         teamSearchField = new JTextField(20);
-        teamSearchField.setFont(new Font("SansSerif", Font.PLAIN, 14));
         searchBar.add(teamSearchField);
+        JButton searchBtn = new JButton("Search");
+        searchBtn.addActionListener(e -> refreshTeamList());
+        searchBar.add(searchBtn);
+        JButton showAllBtn = new JButton("Show All");
+        showAllBtn.addActionListener(e -> { teamSearchField.setText(""); refreshTeamList(); });
+        searchBar.add(showAllBtn);
+        topBar.add(searchBar, BorderLayout.WEST);
 
-        JButton searchButton = new JButton("Search");
-        searchButton.addActionListener(e -> refreshTeamDetail());
-        searchBar.add(searchButton);
+        JPanel adminBar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
+        addTeamBtn = new JButton("Add Team");
+        addTeamBtn.addActionListener(e -> addTeamDialog());
+        adminBar.add(addTeamBtn);
+        editTeamBtn = new JButton("Edit Team");
+        editTeamBtn.addActionListener(e -> editTeamDialog());
+        adminBar.add(editTeamBtn);
+        deleteTeamBtn = new JButton("Delete Team");
+        deleteTeamBtn.setForeground(Color.RED);
+        deleteTeamBtn.addActionListener(e -> deleteTeamDialog());
+        adminBar.add(deleteTeamBtn);
+        topBar.add(adminBar, BorderLayout.EAST);
 
-        JButton showAllButton = new JButton("Show All Teams");
-        showAllButton.addActionListener(e -> {
-            teamSearchField.setText("");
-            refreshTeamDetail();
-        });
-        searchBar.add(showAllButton);
+        panel.add(topBar, BorderLayout.NORTH);
 
-        panel.add(searchBar, BorderLayout.NORTH);
+        // Left: team list table
+        String[] teamCols = {"ID", "Name", "W/L", "Win Rate"};
+        teamListTableModel = new DefaultTableModel(teamCols, 0) {
+            public boolean isCellEditable(int r, int c) { return false; }
+        };
+        teamListTable = new JTable(teamListTableModel);
+        teamListTable.setRowHeight(24);
+        teamListTable.getColumnModel().getColumn(0).setPreferredWidth(50);
+        teamListTable.getColumnModel().getColumn(1).setPreferredWidth(120);
+        teamListTable.getSelectionModel().addListSelectionListener(
+            e -> { if (!e.getValueIsAdjusting()) onTeamSelected(); });
+        JScrollPane leftScroll = new JScrollPane(teamListTable);
+        leftScroll.setPreferredSize(new Dimension(300, 300));
 
-        // Detail area
+        // Right: team detail + member table
+        JPanel rightPanel = new JPanel(new BorderLayout(6, 6));
+
         teamDetailArea = new JTextArea();
         teamDetailArea.setFont(new Font("Monospaced", Font.PLAIN, 13));
         teamDetailArea.setEditable(false);
-        JScrollPane scroll = new JScrollPane(teamDetailArea);
-        panel.add(scroll, BorderLayout.CENTER);
+        teamDetailArea.setBorder(new TitledBorder("Team Info"));
+        teamDetailArea.setPreferredSize(new Dimension(400, 100));
+        rightPanel.add(teamDetailArea, BorderLayout.NORTH);
 
-        // Initial load
-        StringBuilder sb = new StringBuilder();
-        for (Team t : dataManager.getAllTeams()) {
-            sb.append(formatTeamDetail(t)).append("\n");
-        }
-        teamDetailArea.setText(sb.toString());
-        teamDetailArea.setCaretPosition(0);
+        String[] memberCols = {"ID", "Name", "Rank", "Win Rate", "Role"};
+        teamMemberTableModel = new DefaultTableModel(memberCols, 0) {
+            public boolean isCellEditable(int r, int c) { return false; }
+        };
+        teamMemberTable = new JTable(teamMemberTableModel);
+        teamMemberTable.setRowHeight(24);
+        JScrollPane memberScroll = new JScrollPane(teamMemberTable);
+        memberScroll.setBorder(new TitledBorder("Roster"));
+        rightPanel.add(memberScroll, BorderLayout.CENTER);
 
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, leftScroll, rightPanel);
+        split.setResizeWeight(0.35);
+        split.setDividerLocation(300);
+        panel.add(split, BorderLayout.CENTER);
+
+        refreshTeamList();
         return panel;
     }
 
-    private void refreshTeamDetail() {
-        String keyword = teamSearchField.getText().trim();
-        StringBuilder sb = new StringBuilder();
-
-        if (keyword.isEmpty()) {
-            for (Team t : dataManager.getAllTeams()) {
-                sb.append(formatTeamDetail(t)).append("\n");
-            }
-        } else {
-            List<Team> results = searchService.searchTeams(keyword);
-            if (results.isEmpty()) {
-                sb.append("No teams found matching \"").append(keyword).append("\".\n");
-            } else {
-                for (Team t : results) {
-                    sb.append(formatTeamDetail(t)).append("\n");
-                }
-            }
+    private void refreshTeamList() {
+        String kw = teamSearchField.getText().trim();
+        teamListTableModel.setRowCount(0);
+        List<Team> results = kw.isEmpty() ? dataManager.getAllTeams()
+            : searchService.searchTeams(kw);
+        for (Team t : results) {
+            teamListTableModel.addRow(new Object[]{t.getId(), t.getName(),
+                t.getTotalWins() + "/" + t.getTotalLosses(),
+                String.format("%.1f%%", t.getWinRate())});
         }
-
-        teamDetailArea.setText(sb.toString());
-        teamDetailArea.setCaretPosition(0);
+        if (teamListTable.getRowCount() > 0) teamListTable.setRowSelectionInterval(0, 0);
     }
 
-    private String formatTeamDetail(Team t) {
+    private void onTeamSelected() {
+        int row = teamListTable.getSelectedRow();
+        if (row < 0) { teamDetailArea.setText(""); teamMemberTableModel.setRowCount(0); return; }
+        selectedTeam = dataManager.getTeamById((String) teamListTableModel.getValueAt(row, 0));
+        if (selectedTeam == null) return;
+        Team t = selectedTeam;
         StringBuilder sb = new StringBuilder();
-        sb.append("══════════════════════════════════════════════\n");
         sb.append("Team: ").append(t.getName()).append("  [ID: ").append(t.getId()).append("]\n");
         sb.append("Created: ").append(t.getCreationDate()).append("\n");
         sb.append("Record: ").append(t.getTotalWins()).append("W / ")
           .append(t.getTotalLosses()).append("L");
-        if (t.getTotalGames() > 0) {
+        if (t.getTotalGames() > 0)
             sb.append(" (").append(String.format("%.1f%%", t.getWinRate())).append(")");
-        }
-        sb.append("\n");
-        sb.append("Roster (").append(t.getPlayerCount()).append(" players):\n");
+        sb.append("\nPlayers: ").append(t.getPlayerCount());
+        teamDetailArea.setText(sb.toString());
+
+        teamMemberTableModel.setRowCount(0);
         for (Player p : t.getPlayers()) {
-            sb.append(String.format("  %-4s %-15s %-10s %-8s %s\n",
-                p.getId(), p.getName(), p.getRank().getDisplayName(),
-                String.format("%.0f%%", p.getWinRate()),
-                p.getPreferredRole().getDisplayName()));
+            teamMemberTableModel.addRow(new Object[]{p.getId(), p.getName(),
+                p.getRank().getDisplayName(), String.format("%.1f%%", p.getWinRate()),
+                p.getPreferredRole().getDisplayName()});
         }
-        return sb.toString();
+    }
+
+    // --- Team CRUD dialogs ---
+
+    private void addTeamDialog() {
+        JTextField idF = new JTextField(15), nameF = new JTextField(15);
+        JPanel p = new JPanel(new GridLayout(2, 2, 6, 6));
+        p.add(new JLabel("ID:")); p.add(idF);
+        p.add(new JLabel("Name:")); p.add(nameF);
+
+        if (JOptionPane.showConfirmDialog(this, p, "Add Team",
+                JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+
+        String id = idF.getText().trim();
+        String name = nameF.getText().trim();
+        if (id.isEmpty() || name.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "ID and Name cannot be empty."); return;
+        }
+        if (dataManager.getTeamById(id) != null) {
+            JOptionPane.showMessageDialog(this, "Team ID already exists."); return;
+        }
+        dataManager.addTeam(new Team(id, name, LocalDate.now()));
+        saveData(); refreshTeamList();
+    }
+
+    private void editTeamDialog() {
+        if (selectedTeam == null) {
+            JOptionPane.showMessageDialog(this, "Select a team first."); return;
+        }
+        Team t = selectedTeam;
+        JTextField nameF = new JTextField(t.getName(), 15);
+        JTextField winsF = new JTextField(String.valueOf(t.getTotalWins()), 5);
+        JTextField lossesF = new JTextField(String.valueOf(t.getTotalLosses()), 5);
+
+        JPanel p = new JPanel(new GridLayout(3, 2, 6, 6));
+        p.add(new JLabel("Name:")); p.add(nameF);
+        p.add(new JLabel("Wins:")); p.add(winsF);
+        p.add(new JLabel("Losses:")); p.add(lossesF);
+
+        if (JOptionPane.showConfirmDialog(this, p, "Edit Team " + t.getId(),
+                JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+
+        t.setName(nameF.getText().trim());
+        try { t.setTotalWins(Integer.parseInt(winsF.getText().trim())); } catch (NumberFormatException ignored) {}
+        try { t.setTotalLosses(Integer.parseInt(lossesF.getText().trim())); } catch (NumberFormatException ignored) {}
+        saveData(); onTeamSelected(); refreshTeamList();
+    }
+
+    private void deleteTeamDialog() {
+        if (selectedTeam == null) {
+            JOptionPane.showMessageDialog(this, "Select a team first."); return;
+        }
+        Team t = selectedTeam;
+        if (JOptionPane.showConfirmDialog(this,
+                "Delete team \"" + t.getName() + "\" (" + t.getId() + ")?\n"
+                + "Players will become free agents.",
+                "Confirm Delete", JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) return;
+
+        dataManager.removeTeam(t.getId());
+        selectedTeam = null;
+        teamDetailArea.setText("");
+        teamMemberTableModel.setRowCount(0);
+        saveData(); refreshTeamList();
     }
 
     // ========================================================================
@@ -377,39 +525,26 @@ public class DashboardPanel extends JPanel {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
         panel.setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        // Search bar
         JPanel searchBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         searchBar.add(new JLabel("Hero Search:"));
         heroSearchField = new JTextField(20);
-        heroSearchField.setFont(new Font("SansSerif", Font.PLAIN, 14));
         searchBar.add(heroSearchField);
-
-        JButton searchButton = new JButton("Search");
-        searchButton.addActionListener(e -> refreshHeroTable());
-        searchBar.add(searchButton);
-
-        JButton showAllButton = new JButton("Show All");
-        showAllButton.addActionListener(e -> {
-            heroSearchField.setText("");
-            refreshHeroTable();
-        });
-        searchBar.add(showAllButton);
-
+        JButton searchBtn = new JButton("Search");
+        searchBtn.addActionListener(e -> refreshHeroTable());
+        searchBar.add(searchBtn);
+        JButton showAllBtn = new JButton("Show All");
+        showAllBtn.addActionListener(e -> { heroSearchField.setText(""); refreshHeroTable(); });
+        searchBar.add(showAllBtn);
         panel.add(searchBar, BorderLayout.NORTH);
 
-        // Table + detail
-        String[] columns = {"ID", "Name", "Role", "Combat Power", "Equipment"};
-        heroTableModel = new DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int col) { return false; }
+        String[] cols = {"ID", "Name", "Role", "Combat Power", "Equipment"};
+        heroTableModel = new DefaultTableModel(cols, 0) {
+            public boolean isCellEditable(int r, int c) { return false; }
         };
         heroTable = new JTable(heroTableModel);
-        heroTable.setFont(new Font("SansSerif", Font.PLAIN, 13));
         heroTable.setRowHeight(24);
-        heroTable.getTableHeader().setFont(new Font("SansSerif", Font.BOLD, 13));
-        heroTable.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) showHeroDetail();
-        });
+        heroTable.getSelectionModel().addListSelectionListener(
+            e -> { if (!e.getValueIsAdjusting()) showHeroDetail(); });
         JScrollPane tableScroll = new JScrollPane(heroTable);
 
         heroDetailArea = new JTextArea();
@@ -418,48 +553,32 @@ public class DashboardPanel extends JPanel {
         heroDetailArea.setBorder(new TitledBorder("Hero Details"));
         JScrollPane detailScroll = new JScrollPane(heroDetailArea);
 
-        JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
-            tableScroll, detailScroll);
-        splitPane.setResizeWeight(0.6);
-        splitPane.setDividerLocation(300);
-
-        panel.add(splitPane, BorderLayout.CENTER);
+        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, tableScroll, detailScroll);
+        split.setResizeWeight(0.6);
+        split.setDividerLocation(300);
+        panel.add(split, BorderLayout.CENTER);
 
         return panel;
     }
 
     private void refreshHeroTable() {
-        String keyword = heroSearchField.getText().trim();
+        String kw = heroSearchField.getText().trim();
         heroTableModel.setRowCount(0);
-
-        List<Hero> results = keyword.isEmpty()
-            ? dataManager.getAllHeroes()
-            : searchService.searchHeroes(keyword);
-
+        List<Hero> results = kw.isEmpty() ? dataManager.getAllHeroes()
+            : searchService.searchHeroes(kw);
         for (Hero h : results) {
-            heroTableModel.addRow(new Object[]{
-                h.getId(),
-                h.getName(),
-                h.getRole().getDisplayName(),
-                h.getCombatPower(),
-                h.getRecommendedEquipment().size() + " items"
-            });
+            heroTableModel.addRow(new Object[]{h.getId(), h.getName(),
+                h.getRole().getDisplayName(), h.getCombatPower(),
+                h.getRecommendedEquipment().size() + " items"});
         }
-        if (heroTable.getRowCount() > 0) {
-            heroTable.setRowSelectionInterval(0, 0);
-        }
+        if (heroTable.getRowCount() > 0) heroTable.setRowSelectionInterval(0, 0);
     }
 
     private void showHeroDetail() {
         int row = heroTable.getSelectedRow();
-        if (row < 0) {
-            heroDetailArea.setText("");
-            return;
-        }
-        String heroId = (String) heroTableModel.getValueAt(row, 0);
-        Hero h = dataManager.getHeroById(heroId);
+        if (row < 0) { heroDetailArea.setText(""); return; }
+        Hero h = dataManager.getHeroById((String) heroTableModel.getValueAt(row, 0));
         if (h == null) return;
-
         StringBuilder sb = new StringBuilder();
         sb.append("ID: ").append(h.getId()).append("\n");
         sb.append("Name: ").append(h.getName()).append("\n");
@@ -474,7 +593,6 @@ public class DashboardPanel extends JPanel {
             sb.append(String.format("  %-18s [%s] %d gold | Bonuses: %s\n",
                 eq.getName(), eq.getType().getDisplayName(), eq.getPrice(), eq.getStatBonuses()));
         }
-
         heroDetailArea.setText(sb.toString());
         heroDetailArea.setCaretPosition(0);
     }
@@ -487,25 +605,18 @@ public class DashboardPanel extends JPanel {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
         panel.setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        // Header
-        JLabel headerLabel = new JLabel("Player Rankings — by Tier & Win Rate",
-            SwingConstants.CENTER);
-        headerLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
+        JLabel headerLabel = new JLabel("Player Rankings — by Tier & Win Rate", SwingConstants.CENTER);
+        Font baseFont = UIManager.getFont("Label.font");
+        headerLabel.setFont(baseFont.deriveFont(Font.BOLD, baseFont.getSize() + 4f));
         headerLabel.setForeground(new Color(30, 60, 120));
         panel.add(headerLabel, BorderLayout.NORTH);
 
-        // Table
-        String[] columns = {"#", "ID", "Name", "Rank", "Win Rate", "Games", "Team"};
-        leaderboardTableModel = new DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int col) { return false; }
+        String[] cols = {"#", "ID", "Name", "Rank", "Win Rate", "Games", "Team"};
+        leaderboardTableModel = new DefaultTableModel(cols, 0) {
+            public boolean isCellEditable(int r, int c) { return false; }
         };
         leaderboardTable = new JTable(leaderboardTableModel);
-        leaderboardTable.setFont(new Font("SansSerif", Font.PLAIN, 13));
         leaderboardTable.setRowHeight(24);
-        leaderboardTable.getTableHeader().setFont(new Font("SansSerif", Font.BOLD, 13));
-
-        // Set column widths
         leaderboardTable.getColumnModel().getColumn(0).setPreferredWidth(40);
         leaderboardTable.getColumnModel().getColumn(1).setPreferredWidth(60);
         leaderboardTable.getColumnModel().getColumn(2).setPreferredWidth(160);
@@ -513,104 +624,77 @@ public class DashboardPanel extends JPanel {
         leaderboardTable.getColumnModel().getColumn(4).setPreferredWidth(80);
         leaderboardTable.getColumnModel().getColumn(5).setPreferredWidth(60);
         leaderboardTable.getColumnModel().getColumn(6).setPreferredWidth(150);
-
         JScrollPane scroll = new JScrollPane(leaderboardTable);
 
-        // Refresh button
-        JButton refreshButton = new JButton("Refresh Leaderboard");
-        refreshButton.addActionListener(e -> refreshLeaderboard());
-        JPanel buttonBar = new JPanel();
-        buttonBar.add(refreshButton);
-
-        JPanel bottomPanel = new JPanel(new BorderLayout());
-        bottomPanel.add(buttonBar, BorderLayout.NORTH);
+        JButton refreshBtn = new JButton("Refresh Leaderboard");
+        refreshBtn.addActionListener(e -> refreshLeaderboard());
+        JPanel btnBar = new JPanel(); btnBar.add(refreshBtn);
+        JPanel bottom = new JPanel(new BorderLayout()); bottom.add(btnBar, BorderLayout.NORTH);
 
         panel.add(scroll, BorderLayout.CENTER);
-        panel.add(bottomPanel, BorderLayout.SOUTH);
-
+        panel.add(bottom, BorderLayout.SOUTH);
         return panel;
     }
 
     private void refreshLeaderboard() {
         leaderboardTableModel.setRowCount(0);
-
-        // Sort: by tier descending, then by win rate descending
-        List<Player> sorted = dataManager.getAllPlayers();
+        List<Player> sorted = new ArrayList<>(dataManager.getAllPlayers());
         sorted.sort(Comparator
             .comparingInt((Player p) -> p.getRank().getTier()).reversed()
             .thenComparingDouble(p -> -p.getWinRate()));
-
         int rank = 0;
         for (Player p : sorted) {
             rank++;
-            leaderboardTableModel.addRow(new Object[]{
-                rank,
-                p.getId(),
-                p.getName(),
-                p.getRank().getDisplayName(),
-                String.format("%.1f%%", p.getWinRate()),
-                p.getTotalGames(),
-                p.isFreeAgent() ? "Free Agent" : p.getTeam().getName()
-            });
+            leaderboardTableModel.addRow(new Object[]{rank, p.getId(), p.getName(),
+                p.getRank().getDisplayName(), String.format("%.1f%%", p.getWinRate()),
+                p.getTotalGames(), p.isFreeAgent() ? "Free Agent" : p.getTeam().getName()});
         }
+    }
+
+    // ========================================================================
+    //  Helpers
+    // ========================================================================
+
+    private void saveData() {
+        try { fileService.saveAll(dataManager); }
+        catch (IOException ex) { System.err.println("[ERROR] Save failed: " + ex.getMessage()); }
+    }
+
+    private void updateUserInfo() {
+        if (userLabel == null) return;
+        Person user = authService.getCurrentUser();
+        if (user != null)
+            userLabel.setText("Logged in: " + user.getName() + " (" + user.getRole() + ")");
+        else userLabel.setText("Logged in: Unknown");
     }
 
     // ========================================================================
     //  Public Methods
     // ========================================================================
 
-    /** Updates the top-bar user label with the current logged-in user. */
-    private void updateUserInfo() {
-        if (userLabel == null) return;
-        Person user = authService.getCurrentUser();
-        if (user != null) {
-            userLabel.setText("Logged in: " + user.getName() + " (" + user.getRole() + ")");
-        } else {
-            userLabel.setText("Logged in: Unknown");
-        }
-    }
-
-    /** Refreshes all tabs to reflect current data. */
     public void refreshAll() {
         updateUserInfo();
+        updateAdminButtons();
         refreshPlayerTable();
-        refreshLeaderboard();
+        refreshTeamList();
+        if (selectedTeam != null) onTeamSelected();
         refreshHeroTable();
-        StringBuilder sb = new StringBuilder();
-        for (Team t : dataManager.getAllTeams()) {
-            sb.append(formatTeamDetail(t)).append("\n");
-        }
-        teamDetailArea.setText(sb.toString());
-        teamDetailArea.setCaretPosition(0);
-        if (userManagementPanel != null) {
-            userManagementPanel.refreshUserTable();
-        }
+        refreshLeaderboard();
+        if (userManagementPanel != null) userManagementPanel.refreshUserTable();
     }
 
-    /**
-     * Appends the "Account Management" tab (5th tab) for Super Admin.
-     * Called from MainFrame immediately after successful login.
-     */
     public void addAccountManagementTab() {
         if (tabbedPane.indexOfTab("Account Management") >= 0) return;
-        userManagementPanel = new UserManagementPanel(authService,
-            dataManager, this::refreshAll);
+        userManagementPanel = new UserManagementPanel(authService, dataManager, this::refreshAll);
         tabbedPane.addTab("Account Management", userManagementPanel);
         tabbedPane.setSelectedComponent(userManagementPanel);
         tabbedPane.revalidate();
         tabbedPane.repaint();
     }
 
-    /**
-     * Removes the "Account Management" tab. Called on logout.
-     */
     public void removeAccountManagementTab() {
         int idx = tabbedPane.indexOfTab("Account Management");
-        if (idx >= 0) {
-            tabbedPane.removeTabAt(idx);
-            userManagementPanel = null;
-            tabbedPane.revalidate();
-            tabbedPane.repaint();
-        }
+        if (idx >= 0) { tabbedPane.removeTabAt(idx); userManagementPanel = null;
+            tabbedPane.revalidate(); tabbedPane.repaint(); }
     }
 }
