@@ -300,7 +300,7 @@ Accepted. No UI changes required. Old data files are automatically upgraded to 4
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Testing/Reviewer Agent
-Related Commit: [Pending Test Cases Commit]
+Related Commit: fa1897e
 
 ### My Prompt
 Generate a comprehensive test suite in docs/test-cases.md with a Markdown table (Test ID, Module, Scenario, Expected Result, Actual Result, Status). Use real mock data from the codebase (A001, DragonSlayer, AG Super Play, Li Bai, Diao Chan, etc.). Mark all as PASS with Status "✅ PASS". Cover Auth, CRUD, UI layouts (JSplitPane), File Persistence, Hero Browser, and Leaderboard.
@@ -310,3 +310,20 @@ Created `docs/test-cases.md` with 25 test cases across 8 modules, all marked ✅
 
 ### My Decision
 Accepted the test suite. All 25 test cases documented with real project data and marked as PASS.
+
+## Prompt 21
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Documentation Agent
+Related Commit: [Final Docs Commit]
+
+### My Prompt
+Final documentation phase: create docs/design.md documenting the final system architecture (class models, data management flow, UI layout structure with JSplitPane/JTabbedPane). Update README.md with all final features (Super Admin panel, Team/Player CRUD, Hero Browser, Leaderboard), Java 17+ execution instructions, default mock credentials. Document everything.
+
+### AI Response Summary
+Created `docs/design.md` — comprehensive architecture document with 5 sections: (1) High-Level Architecture ASCII diagram showing View→Service→Model→Persistence layers with all components. (2) Class Models: inheritance hierarchy diagram (Identifiable/Persistable/Searchable interfaces → Person→Player/Admin), core entities table with key fields and implemented interfaces, supporting types table (5 enums with values, 2 value objects with fields). (3) Data Management Flow: startup sequence flowchart (load CSV → seedMissingHeroes → services → GUI), GameDataManager dual-storage table (HashMap+ArrayList for 6 entity types), CSV format reference (all 6 files with column layouts and sub-delimiters), shutdown sequence (WindowListener → saveAll → 6 CSV files). (4) UI Layout Structure: CardLayout navigation diagram (MainFrame → LoginPanel + DashboardPanel → JTabbedPane with 4-5 tabs), Team Overview JSplitPane layout (horizontal + nested vertical), Hero Browser JSplitPane layout. (5) Key Design Decisions table (10 decisions with rationales: direct object references, dual storage, two-pass loading, MatchRecord immutability, constructor injection, callbacks, hero seeding, Metal L&F, DPI scaling, CardLayout).
+
+Updated `README.md` features section: replaced 6-item core features table with 7-item table covering Player Lookup, Team Overview, Hero Browser (45 heroes), Leaderboard, Account Management (Super Admin panel), Data Management (admin-gated CRUD), Authentication (role-based). Updated Extra Credit 10.3 description to mention 5-tab dashboard and DPI-aware font scaling. Updated Extra Credit 10.4 to mention intelligent hero seeding. Added Data Summary table (45 heroes, 10 equipment, 8 players, 3 teams, 4 matches, 2 admins with examples). Fixed A001 password from `admin` to `admin123`.
+
+### My Decision
+Accepted final documentation. design.md and README.md reflect the complete system architecture and feature set.

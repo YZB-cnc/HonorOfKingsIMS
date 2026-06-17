@@ -94,7 +94,7 @@ Login credentials are printed to the console on every launch. Here are the defau
 
 | ID | Name | Level | Password |
 |---|---|---|---|
-| `A001` | AdminMaster | Super Admin | `admin` |
+| `A001` | AdminMaster | Super Admin | `admin123` |
 | `A002` | ModHelper | Moderator | `admin123` |
 
 Super Admins have all permissions. Moderators have limited permissions (MANAGE_PLAYERS, MANAGE_TEAMS, VIEW_LOGS).
@@ -120,19 +120,31 @@ Super Admins have all permissions. Moderators have limited permissions (MANAGE_P
 
 | Feature | Description |
 |---|---|
-| **Player Lookup** | Search players by ID, name, rank, or role. View detailed stats including W/L record, win rate, team affiliation, hero pool, and match history. |
-| **Team Overview** | Browse teams, view rosters with player ranks and win rates, inspect team W/L records. |
-| **Hero Browser** | Search heroes by name or role. View base combat stats (HP, ATK, DEF, AP, ASPD, SPD), combat power rating, and recommended equipment with prices and stat bonuses. |
-| **Leaderboard** | Ranked player leaderboard sorted by tier (descending) then win rate (descending). |
-| **Data Management** | Full CRUD operations for all entity types via GameDataManager. Admin permission checks for management actions. |
-| **Authentication** | Role-based login (Player vs Admin). Admin permission enforcement for protected operations. |
+| **Player Lookup** | Search players by ID, name, rank, or role. View detailed stats including W/L record, win rate, team affiliation, hero pool, and match history. Admin users can Add/Edit/Delete players with instant CSV persistence. |
+| **Team Overview** | Browse teams in a split-pane layout: team list (left) + team info & member roster (right) with draggable dividers. Teams include Coach and Region fields. Admin users can Add/Edit/Delete teams with checkbox roster management. |
+| **Hero Browser** | Browse 45 real Honor of Kings heroes across all 6 roles (Tank, Warrior, Assassin, Mage, Marksman, Support). View base combat stats (HP, ATK, DEF, AP, ASPD, SPD), combat power rating, and recommended equipment with prices and stat bonuses. Searchable and filterable by role. |
+| **Leaderboard** | Ranked player leaderboard sorted by tier (descending) then win rate (descending). Displays rank, ID, name, win rate, games played, and team affiliation. |
+| **Account Management** | Full account lifecycle: registration, login, profile editing (username/password), self-deletion. Super Admin panel (5th tab) for viewing all users, deleting accounts, and resetting passwords. |
+| **Data Management** | Admin-gated CRUD operations for Players and Teams. All modifications persist immediately to CSV via `FileStorageService.saveAll()`. Bidirectional data consistency maintained (Team↔Player). |
+| **Authentication** | Role-based login (Player vs Admin) with per-user passwords. Super Admin privilege level with full system access. Admin permission enforcement for protected operations. |
 
 ### Extra Credit Features
 
 | Extra Credit | Description |
 |---|---|
-| **10.3 — Swing GUI** | Full graphical interface with CardLayout navigation (Login → Dashboard), 4-tab dashboard (Player Lookup, Team Overview, Hero Browser, Leaderboard), JTable-based data display with selection-driven detail panes, styled login form with password hints, top bar with user info and logout button. |
-| **10.4 — Data Persistence** | CSV file I/O via `FileStorageService`. Two-pass loading strategy resolves bidirectional object references (Team↔Player, Hero↔Equipment) after all entities are parsed. Data auto-saves on window close with error confirmation dialog. One CSV file per entity type in the `data/` directory. |
+| **10.3 — Swing GUI** | Full graphical interface with CardLayout navigation (Login → Dashboard), 5-tab dashboard (Player Lookup, Team Overview, Hero Browser, Leaderboard, Account Management for Super Admin), JTable-based data display with selection-driven detail panes, JSplitPane layouts with draggable dividers, styled login form with password hints, top bar with user info and logout button, Register/Profile dialogs, DPI-aware font scaling via `UIManager` iteration. |
+| **10.4 — Data Persistence** | CSV file I/O via `FileStorageService`. Two-pass loading strategy resolves bidirectional object references (Team↔Player, Hero↔Equipment) after all entities are parsed. Data auto-saves on window close with error confirmation dialog. Intelligent hero seeding: old data files automatically upgraded to 45 heroes on launch. One CSV file per entity type in the `data/` directory. |
+
+### Data Summary
+
+| Entity | Count | Examples |
+|---|---|---|
+| Heroes | 45 | Li Bai (Assassin), Diao Chan (Mage), Xiang Yu (Tank), Hou Yi (Marksman), Cai Wenji (Support), Guan Yu (Warrior) |
+| Equipment | 10 | Infinity Blade, Guardian Armor, Arcane Staff, Swift Boots, Oracle Pendulum |
+| Players | 8 | DragonSlayer (Diamond), StarArrow (Master), MoonGoddess (Platinum) |
+| Teams | 3 | AG Super Play, eStarPro, Wolves |
+| Matches | 4 | 3 decisive + 1 draw |
+| Admins | 2 | AdminMaster (Super Admin), ModHelper (Moderator) |
 
 ---
 
