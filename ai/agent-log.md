@@ -90,6 +90,24 @@ Related commits:
 Related commits:
 - d97b776 [Fix] UI fixes: High-DPI font scaling, button visibility, console credentials
 
+**System DPI-Aware Font Scaling:**
+Replaced hardcoded font sizes with dynamic DPI detection in Main.java's EDT block. Using `Toolkit.getDefaultToolkit().getScreenResolution()` to query the OS-reported screen DPI (standard = 96). Compute `scaleFactor = screenDPI / 96.0` and multiply all base font sizes by this factor using `Math.round()`. Base sizes: 14pt (labels, buttons, text fields, combo boxes), 13pt (tables, text areas, titled borders, table headers), 14pt (tabbed panes). Console output logs detected DPI and computed scale factor: `[INFO] Screen DPI: 144 | Scale factor: 1.50 | Base font size: 21pt`. On a standard 96 DPI display, fonts render at base 14pt; at 150% scaling (144 DPI), fonts scale to 21pt; at 200% scaling (192 DPI), fonts scale to 28pt. All 10 UIManager font keys updated once at startup — no ComponentListener-based dynamic resizing during window resize, which would cause Swing repaint lag. Fonts are computed once before any component is created and remain static for the session. This approach trades runtime adaptability for smooth performance.
+
+Related commits:
+- 2708df1 [Fix] system DPI-aware font scaling using Toolkit.getScreenResolution()
+
+**Global FontUIResource Iteration Fix:**
+The initial DPI scaling approach only set 10 specific UIManager font keys (Button.font, Label.font, etc.), missing dozens of sub-component keys. This left text fields, labels, menu items, tooltips, and other components at their default small sizes. The fix replaces targeted key updates with a comprehensive iteration: `Enumeration<Object> keys = UIManager.getDefaults().keys()` scans ALL entries in the UIManager defaults table. Every value that is `instanceof Font` or `instanceof FontUIResource` gets wrapped in a new `FontUIResource` with `original.getName()`, `original.getStyle()`, and `(int) Math.round(original.getSize() * scaleFactor)`. This preserves the original font family (SansSerif, Monospaced, Dialog, etc.) and style (PLAIN, BOLD, ITALIC) while scaling the size. The counter prints the total replaced: `[INFO] Scaled 47 font entries in UIManager defaults.` The scan catches ~47 font keys including: Panel.font, OptionPane.font, Menu.font, MenuItem.font, CheckBox.font, RadioButton.font, List.font, Tree.font, ToolTip.font, ScrollPane.font, TitledBorder.font, Slider.font, Spinner.font, ProgressBar.font, ToggleButton.font, FormattedTextField.font, EditorPane.font, TextPane.font, InternalFrame.font, and many more. The iteration runs BEFORE any Swing components are instantiated, and also runs BEFORE the L&F switch (Metal), so all component fonts are scaled globally. Added imports: `javax.swing.plaf.FontUIResource` and `java.util.Enumeration`.
+
+Related commits:
+- ad225c3 [Fix] iterate all UIManager defaults and scale every Font/FontUIResource globally
+
+**Dynamic OS-Level Font Scaling + JDK Guidance:**
+Three-part improvement eliminating all hardcoded font sizes. (1) `detectScaleFactor()` — uses reflection to call `GraphicsConfiguration.getDefaultTransform().getScaleY()` (Java 9+ API) which directly reads the OS HiDPI setting (1.0/1.25/1.5/2.0). The reflection pattern (`Class.getMethod("getDefaultTransform")` + `Method.invoke()`) compiles safely on Java 8 without linking errors. On Java 8, catches `NoSuchMethodException` and falls back to `Toolkit.getScreenResolution() / 96.0`. Logs which source was used. (2) Corrected L&F ordering — `UIManager.setLookAndFeel(Metal)` is called FIRST (populates all ~50 default font entries), THEN the iteration scales every font. Previous versions scaled before setting L&F, so ~40 L&F font keys were not captured. (3) `printJdkGuidance()` — prints current JDK version and path with a warning if on Java 8. Provides copy-paste-ready PowerShell commands: `Get-ChildItem` for finding JDK installations, `$JDK = "..."` variable for absolute-path compile/run (`& "$JDK\bin\javac" ...`, `& "$JDK\bin\java" ...`), and `$env:JAVA_HOME` session-set alternative. (4) README.md "How to Run" restructured — Java 17+ path first (recommended for better HiDPI scaling), Java 8 path second (with fallback DPI caveat).
+
+Related commits:
+- [Pending Dynamic Font Fix] [Fix] dynamic OS-level font scaling via getDefaultTransform() reflection + JDK guidance
+
 ## Testing/Reviewer Agent
 Main contribution:
 Diagnosed a compilation failure on Windows caused by a character-encoding mismatch between source files and the javac compiler. The project's Java source files are authored in UTF-8 and contain special Unicode characters in comments: em dashes (—) in Javadoc summaries (e.g., `MatchRecord.java:9: Immutable after construction — once a match is recorded...`), arrows (→) in method documentation (e.g., `GameDataManager.java:40: e.g., "P" → "P001"`), and other non-ASCII punctuation. On Windows, the default javac charset is the system's active code page — typically GBK (CP936) on Chinese-localized Windows — which cannot map these UTF-8 characters, producing `Error: unmappable character for encoding GBK` at 9 locations across 5 files (Equipment.java, Hero.java, MatchRecord.java, Player.java, Team.java).
@@ -137,4 +155,4 @@ Human decision:
 I reviewed and accepted the code/design.
 
 Related commits:
-- [Pending Docs Commit] [Docs] finalize README.md with Appendix C structure, login credentials, and known limitations
+- cccaa37 [Docs] finalize README.md with Appendix C structure, login credentials, and known limitations

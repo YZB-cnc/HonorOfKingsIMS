@@ -33,22 +33,41 @@ All data is persisted as CSV files in the `data/` directory and loaded automatic
 
 ### Prerequisites
 
-- **Java 8** or later (OpenJDK 1.8.0_292 tested)
+- **Java 8 or later** (Java 17+ recommended for better HiDPI font scaling)
 - A terminal with UTF-8 support (Windows Terminal, Git Bash, or similar)
 
-### Compile
+### Recommended: Compile & Run with Java 17+
+
+On Windows, your default `java` / `javac` may point to Java 8 even if newer JDKs are installed. **Find your highest JDK path first:**
+
+```powershell
+# PowerShell — list installed JDKs
+Get-ChildItem -Path "C:\Program Files\Java" -Directory
+Get-ChildItem -Path "C:\Program Files\Eclipse Adoptium" -Directory
+```
+
+Once you know the path (e.g., `C:\Program Files\Java\jdk-17.0.9`), compile and run using the absolute path:
+
+```powershell
+$JDK = "C:\Program Files\Java\jdk-17.0.9"        # ← replace with your JDK path
+
+# Compile
+& "$JDK\bin\javac" -encoding UTF-8 -d bin -sourcepath src src/Main.java
+
+# Run
+& "$JDK\bin\java" -cp bin Main
+```
+
+### Alternative: Default JDK (Java 8)
+
+If you only have Java 8, or if your default `javac` is already a recent version:
 
 ```bash
 javac -encoding UTF-8 -d bin -sourcepath src src/Main.java
-```
-
-The `-encoding UTF-8` flag is **required** on Windows — the default GBK code page cannot decode the special Unicode characters (arrows, em dashes) used in source comments.
-
-### Run
-
-```bash
 java -cp bin Main
 ```
+
+The `-encoding UTF-8` flag is **required** on Windows — the default GBK code page cannot decode the special Unicode characters (arrows, em dashes) used in source comments. HiDPI font scaling will use the fallback DPI method on Java 8, which is less accurate than the Java 9+ `GraphicsConfiguration.getDefaultTransform()` API.
 
 ### First Launch
 

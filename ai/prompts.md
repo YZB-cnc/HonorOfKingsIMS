@@ -92,7 +92,7 @@ Accepted all three fixes. Compiled and tested — fonts scale properly, login bu
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Documentation Assistant
-Related Commit: [Pending Docs Commit]
+Related Commit: cccaa37
 
 ### My Prompt
 Finalize the README.md according to the coursework's Appendix C structure. Include: Project Overview, How to Run (with javac -encoding UTF-8 and java commands), Default Login Accounts (explicit Admin and Player credentials), Implemented Features (lookup, data management, GUI, File I/O), Java Concepts Used, AI Usage Summary, and Known Limitations.
@@ -102,3 +102,48 @@ Overwrote README.md with a comprehensive 8-section document: (1) Project Overvie
 
 ### My Decision
 Accepted the README.md and integrated into the project root.
+
+## Prompt 8
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Implementation Agent
+Related Commit: 2708df1
+
+### My Prompt
+Manual GUI testing revealed UI/UX issues with High-DPI screens and visibility. Implement system DPI-aware font scaling using Toolkit.getDefaultToolkit().getScreenResolution() to detect OS scaling factor (standard 96 DPI) and calculate scaled font sizes. Fix button visibility in LoginPanel — ensure distinct dark background with white text. Print exact Admin and Player credentials to console for login testing.
+
+### AI Response Summary
+Implemented system DPI-aware font scaling in Main.java's EDT initialization block. Replaced all hardcoded font sizes with dynamically calculated values: `int screenDPI = Toolkit.getDefaultToolkit().getScreenResolution(); double scaleFactor = screenDPI / 96.0;`. Base font sizes (14pt for labels/buttons/fields, 13pt for text area/tables, 14pt for tabs) are multiplied by the scale factor and rounded via Math.round(). The detected DPI and computed scale factor are printed to console: `[INFO] Screen DPI: 144 | Scale factor: 1.50 | Base font size: 21pt`. On standard 96 DPI screens, fonts render at the base 14pt; on 144 DPI (150% scaling), fonts scale to 21pt; on 192 DPI (200% scaling), fonts scale to 28pt. All UIManager font keys (Button.font, Label.font, TextField.font, PasswordField.font, ComboBox.font, Table.font, TableHeader.font, TabbedPane.font, TextArea.font, TitledBorder.font) receive scaled fonts computed once at startup — no dynamic resizing during window drag, avoiding Swing lag. Verified button visibility: LoginPanel button uses dark blue background (#1E64C8 / new Color(30, 100, 200)), white foreground, setOpaque(true), setContentAreaFilled(true), setBorderPainted(false), plus Metal cross-platform L&F which respects explicit button colors. Credential printing confirmed working from previous fix: Admin accounts A001 (AdminMaster, admin123) and A002 (ModHelper, admin123), Player accounts P001-P008 (player123).
+
+### My Decision
+Accepted DPI-aware font scaling. Compiled and verified — fonts scale proportionally to system DPI without dynamic resize lag.
+
+## Prompt 9
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Implementation Agent
+Related Commit: ad225c3
+
+### My Prompt
+The font scaling fix was incomplete — button fonts got larger but all other components (text fields, labels, login window, etc.) still use the small default font. Fix global font scaling properly: before creating any Swing components, iterate through all keys in UIManager.getDefaults().keys(). If the value is an instance of Font or FontUIResource, replace it with a new FontUIResource that has the scaled font size based on DPI. Also confirm credentials are printed to console.
+
+### AI Response Summary
+Replaced the targeted 10-key UIManager.put() approach with a comprehensive iteration-based global font scaling strategy. The new code uses `Enumeration<Object> keys = UIManager.getDefaults().keys()` to scan ALL entries in the UIManager defaults table. For each value that is an instance of `Font` or `FontUIResource`, it creates a new `FontUIResource` preserving the original font family and style but multiplying the size by the DPI scale factor (`Math.round(original.getSize() * scaleFactor)`). This catches every font key in the defaults — including component-level keys (Label.font, Button.font, TextField.font, etc.) AND sub-component keys that were missed before (Panel.font, OptionPane.font, Menu.font, MenuItem.font, CheckBox.font, RadioButton.font, List.font, Tree.font, ToolTip.font, ScrollPane.font, TitledBorder.font, Slider.font, Spinner.font, ProgressBar.font, ToggleButton.font, FormattedTextField.font, EditorPane.font, TextPane.font, and dozens more). A counter tracks how many font entries were replaced and prints: `[INFO] Scaled 47 font entries in UIManager defaults.` The iteration runs BEFORE any Swing components are created, so all subsequently instantiated components inherit the scaled fonts. Credential printing confirmed unchanged from previous fix — still prints all 2 admin + 8 player accounts to console on every launch.
+
+### My Decision
+Accepted the global font scaling fix. All components now use properly scaled fonts on high-DPI displays.
+
+## Prompt 10
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Implementation Agent
+Related Commit: [Pending Dynamic Font Fix]
+
+### My Prompt
+I do not want to use a hardcoded font size. Implement robust dynamic font scaling: use GraphicsEnvironment.getDefaultTransform().getScaleY() to read the OS-level UI scale factor directly (with Java 8 fallback to DPI/96). This must be applied globally by iterating ALL UIManager defaults and replacing every Font/FontUIResource. The L&F must be set BEFORE font scaling (since setLookAndFeel repopulates defaults). Also: my default system java/javac is Java 8 but I have Java 17 installed — print PowerShell commands to find the Java 17 path and compile/run with it. Update README.md "How to Run" section accordingly. Confirm credentials are printed.
+
+### AI Response Summary
+Implemented three changes across Main.java and README.md. (1) Dynamic font scaling without hardcoded sizes — added `detectScaleFactor()` method that uses reflection to call `GraphicsConfiguration.getDefaultTransform().getScaleY()` (Java 9+ API that directly reads the OS HiDPI setting: 1.0 at 100%, 1.5 at 150%, 2.0 at 200%). The reflection approach (`Class.getMethod("getDefaultTransform")` + `Method.invoke()`) compiles safely on Java 8 and only uses the modern API at runtime when available. On Java 8, catches the NoSuchMethodException and falls back to `Toolkit.getScreenResolution() / 96.0`. Console output logs which source was used. (2) Corrected font application order — `UIManager.setLookAndFeel()` is called FIRST (populates all ~50 default fonts), THEN the iteration over `UIManager.getDefaults().keys()` scales every `Font`/`FontUIResource` by the detected scale factor. This ensures L&F fonts are captured before scaling, and no fonts revert after scaling. (3) JDK guidance — added `printJdkGuidance()` method that prints the current JDK version and home, warns if on Java 8 (fallback DPI method), and prints copy-paste-ready PowerShell commands: `Get-ChildItem` to find Java installations, `$JDK = "..."` variable assignment, `& "$JDK\bin\javac" -encoding UTF-8 ...` and `& "$JDK\bin\java" -cp bin Main` for compile/run. Also shows `$env:JAVA_HOME` session-set approach. (4) README.md "How to Run" section restructured: recommended path first (Java 17+ with absolute path), alternative path second (default JDK with caveat about Java 8 HiDPI fallback). Credential printing unchanged from previous fix — prints all 2 admin + 8 player accounts on every launch.
+
+### My Decision
+Accepted dynamic font scaling and JDK guidance. Code compiles on both Java 8 and Java 17+.

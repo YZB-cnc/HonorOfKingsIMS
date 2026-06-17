@@ -3,9 +3,12 @@ import service.*;
 import ui.MainFrame;
 
 import javax.swing.*;
+import javax.swing.plaf.FontUIResource;
 import java.awt.*;
 import java.io.IOException;
+import java.lang.reflect.Method;
 import java.time.LocalDate;
+import java.util.Enumeration;
 
 /**
  * Application entry point.
@@ -44,27 +47,52 @@ public class Main {
         // --- Print credentials to console ---
         printCredentials(dataManager);
 
+        // --- Print JDK guidance ---
+        printJdkGuidance();
+
         // --- Launch GUI on EDT ---
         SwingUtilities.invokeLater(() -> {
-            // Global font scaling for high-DPI displays
-            Font defaultFont = new Font("SansSerif", Font.PLAIN, 16);
-            Font monoFont = new Font("Monospaced", Font.PLAIN, 14);
-            UIManager.put("Button.font", defaultFont);
-            UIManager.put("Label.font", defaultFont);
-            UIManager.put("TextField.font", defaultFont);
-            UIManager.put("PasswordField.font", defaultFont);
-            UIManager.put("Table.font", new Font("SansSerif", Font.PLAIN, 14));
-            UIManager.put("TableHeader.font", new Font("SansSerif", Font.BOLD, 14));
-            UIManager.put("TabbedPane.font", new Font("SansSerif", Font.PLAIN, 15));
-            UIManager.put("TextArea.font", monoFont);
-            UIManager.put("TitledBorder.font", new Font("SansSerif", Font.BOLD, 14));
-            UIManager.put("ComboBox.font", defaultFont);
-
-            // Use cross-platform Metal L&F — respects explicit JButton background/foreground
+            // Step 1: Set Look & Feel FIRST (populates UIManager defaults with L&F fonts)
+            // Metal L&F respects explicit JButton background/foreground colours
             // (Windows system L&F ignores setBackground on JButton, causing white-on-white)
             try {
                 UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
             } catch (Exception ignored) {}
+
+            // Step 2: Detect OS-level UI scale factor dynamically (no hardcoded sizes)
+            // Primary: GraphicsConfiguration.getDefaultTransform().getScaleY() (Java 9+)
+            //   reads the OS HiDPI setting directly  (1.0 = 100 %, 1.5 = 150 %, 2.0 = 200 %)
+            // Fallback: Toolkit.getScreenResolution() / 96.0  (Java 8)
+            //   approximates scale from logical DPI  (96 → 1.0, 144 → 1.5, 192 → 2.0)
+            double scaleFactor = detectScaleFactor();
+            System.out.println("[INFO] UI scale factor: "
+                + String.format("%.2f", scaleFactor));
+
+            // Step 3: Iterate over ALL UIManager defaults and scale every Font
+            // proportionally.  Preserves each font's family and style; only size
+            // changes.  Catches ~50+ keys: Label.font, Button.font, TextField.font,
+            // Table.font, Menu.font, ToolTip.font, OptionPane.font, Panel.font, etc.
+            Enumeration<Object> keys = UIManager.getDefaults().keys();
+            int replaced = 0;
+            while (keys.hasMoreElements()) {
+                Object key = keys.nextElement();
+                Object value = UIManager.get(key);
+                if (value instanceof FontUIResource) {
+                    FontUIResource orig = (FontUIResource) value;
+                    UIManager.put(key, new FontUIResource(
+                        orig.getName(), orig.getStyle(),
+                        (int) Math.round(orig.getSize() * scaleFactor)));
+                    replaced++;
+                } else if (value instanceof Font) {
+                    Font orig = (Font) value;
+                    UIManager.put(key, new FontUIResource(
+                        orig.getName(), orig.getStyle(),
+                        (int) Math.round(orig.getSize() * scaleFactor)));
+                    replaced++;
+                }
+            }
+            System.out.println("[INFO] Scaled " + replaced
+                + " font entries in UIManager defaults.");
 
             MainFrame frame = new MainFrame(authService, searchService,
                 dataManager, fileService);
@@ -250,6 +278,81 @@ public class Main {
         a2.addPermission(AdminPermission.MANAGE_TEAMS);
         a2.addPermission(AdminPermission.VIEW_LOGS);
         dm.addAdmin(a2);
+    }
+
+    // ========================================================================
+    //  Credential Printer
+    // ========================================================================
+
+    // ========================================================================
+    //  Dynamic Scale Factor Detection
+    // ========================================================================
+
+    /**
+     * Detects the OS-level UI scale factor without any hardcoded sizes.
+     * Java 9+: uses GraphicsConfiguration.getDefaultTransform().getScaleY()
+     *   which reads the OS HiDPI setting directly (1.0 / 1.25 / 1.5 / 2.0).
+     * Java 8: falls back to Toolkit.getScreenResolution() / 96.0.
+     */
+    private static double detectScaleFactor() {
+        // Primary: Java 9+ HiDPI API via reflection (compiles safely on Java 8)
+        try {
+            GraphicsConfiguration gc = GraphicsEnvironment
+                .getLocalGraphicsEnvironment()
+                .getDefaultScreenDevice()
+                .getDefaultConfiguration();
+            Method getTransform = gc.getClass().getMethod("getDefaultTransform");
+            Object transform = getTransform.invoke(gc);
+            Method getScaleY = transform.getClass().getMethod("getScaleY");
+            double scale = (Double) getScaleY.invoke(transform);
+            System.out.println("[INFO] Scale source: GraphicsConfiguration.getDefaultTransform().getScaleY()");
+            return scale;
+        } catch (Exception e) {
+            // Fallback: Java 8 — approximate via screen DPI
+            int dpi = Toolkit.getDefaultToolkit().getScreenResolution();
+            double scale = dpi / 96.0;
+            System.out.println("[INFO] Scale source: Toolkit.getScreenResolution() = "
+                + dpi + " DPI  (scale = " + String.format("%.2f", scale) + ")");
+            return scale;
+        }
+    }
+
+    // ========================================================================
+    //  JDK Guidance Printer
+    // ========================================================================
+
+    private static void printJdkGuidance() {
+        String javaHome = System.getProperty("java.home");
+        String javaVersion = System.getProperty("java.version");
+        System.out.println();
+        System.out.println("=== JDK INFORMATION =====================");
+        System.out.println("Current JDK: " + javaVersion + "  (" + javaHome + ")");
+        System.out.println();
+        if (javaVersion.startsWith("1.8")) {
+            System.out.println("WARNING: Java 8 detected.  Font scaling uses the");
+            System.out.println("fallback DPI method which is less accurate on HiDPI.");
+            System.out.println();
+        }
+        System.out.println("To compile & run with a higher JDK (recommended):");
+        System.out.println();
+        System.out.println("  # PowerShell — find JDK 17+ installations:");
+        System.out.println("  Get-ChildItem -Path \"C:\\Program Files\\Java\" -Directory");
+        System.out.println("  Get-ChildItem -Path \"C:\\Program Files\\Eclipse Adoptium\" -Directory");
+        System.out.println();
+        System.out.println("  # Or search the whole system (slower):");
+        System.out.println("  Get-Command javac -All | Select-Object Source");
+        System.out.println();
+        System.out.println("  # Once you know the path, e.g. C:\\Program Files\\Java\\jdk-17.0.9:");
+        System.out.println("  $JDK = \"C:\\Program Files\\Java\\jdk-17.0.9\"");
+        System.out.println("  & \"$JDK\\bin\\javac\" -encoding UTF-8 -d bin -sourcepath src src/Main.java");
+        System.out.println("  & \"$JDK\\bin\\java\" -cp bin Main");
+        System.out.println();
+        System.out.println("  # Or set JAVA_HOME for the session:");
+        System.out.println("  $env:JAVA_HOME = \"C:\\Program Files\\Java\\jdk-17.0.9\"");
+        System.out.println("  & \"$env:JAVA_HOME\\bin\\javac\" -encoding UTF-8 -d bin -sourcepath src src/Main.java");
+        System.out.println("  & \"$env:JAVA_HOME\\bin\\java\" -cp bin Main");
+        System.out.println("=========================================");
+        System.out.println();
     }
 
     // ========================================================================
