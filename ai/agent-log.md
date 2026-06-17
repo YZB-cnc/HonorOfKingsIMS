@@ -82,6 +82,14 @@ Related commits:
 - 0d147ca [Feat] implement Service Layer: FileStorageService, GameDataManager, SearchService, AuthenticationService
 - fb227a9 [Feat] implement Swing GUI, Main entry point, and demo data generation
 
+**UI Bug Fixes (manual test findings):**
+1. High-DPI font scaling — Added global `UIManager.put("xxx.font", ...)` in Main.java EDT block before any component creation. Default font changed from L&F-dependent size to explicit SansSerif 16pt (Button, Label, TextField, PasswordField, ComboBox), 14pt (Table, TableHeader), 15pt (TabbedPane), Monospaced 14pt (TextArea), bold 14pt (TitledBorder). This scales all text globally — individual component setFont() calls are no longer needed but retained as fallback.
+2. Button visibility (white-on-white) — Root cause: Windows system L&F (`getSystemLookAndFeelClassName()`) ignores `setBackground()` on JButton, rendering the themed gray/white button with white text → invisible. Fix: switched to cross-platform Metal L&F (`getCrossPlatformLookAndFeelClassName()`) which fully respects explicit button colors. Additionally added `setOpaque(true)`, `setContentAreaFilled(true)`, `setBorderPainted(false)` to the login button for explicit rendering control. Result: dark blue (#1E64C8) background with white text is reliably visible.
+3. Console credential output — Added `printCredentials()` method in Main.java that prints a formatted Unicode box to System.out after data loading. Lists all Admin accounts (ID, name, level, password: admin123) and all Player accounts (ID, name, rank, password: player123). Runs on every launch, both first-run (demo data) and subsequent (CSV-loaded).
+
+Related commits:
+- [Pending UI Fix Commit] [Fix] UI fixes: High-DPI font scaling, button visibility, console credentials
+
 ## Testing/Reviewer Agent
 Main contribution:
 Diagnosed a compilation failure on Windows caused by a character-encoding mismatch between source files and the javac compiler. The project's Java source files are authored in UTF-8 and contain special Unicode characters in comments: em dashes (—) in Javadoc summaries (e.g., `MatchRecord.java:9: Immutable after construction — once a match is recorded...`), arrows (→) in method documentation (e.g., `GameDataManager.java:40: e.g., "P" → "P001"`), and other non-ASCII punctuation. On Windows, the default javac charset is the system's active code page — typically GBK (CP936) on Chinese-localized Windows — which cannot map these UTF-8 characters, producing `Error: unmappable character for encoding GBK` at 9 locations across 5 files (Equipment.java, Hero.java, MatchRecord.java, Player.java, Team.java).
@@ -103,4 +111,4 @@ Human decision:
 I reviewed and accepted the code/design.
 
 Related commits:
-- [Pending Fix Commit] [Docs] document Windows GBK encoding issue and -encoding UTF-8 compiler flag
+- d66f35a [Docs] document Windows GBK encoding issue and -encoding UTF-8 compiler flag

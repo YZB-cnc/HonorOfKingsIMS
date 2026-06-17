@@ -1,0 +1,5 @@
+EQ001;Infinity Blade;ATTACK;CritChance:25|Attack:110;3000
+EQ002;Guardian Armor;DEFENSE;HP:800|Defense:250;2200
+EQ003;Arcane Staff;MAGIC;AbilityPower:180|Cooldown:10;2800
+EQ004;Swift Boots;MOVEMENT;MoveSpeed:60|AttackSpeed:25;1000
+EQ005;Oracle Pendulum;SUPPORT;Cooldown:15|HP:500;2100

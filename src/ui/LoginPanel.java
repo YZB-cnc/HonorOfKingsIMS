@@ -93,6 +93,9 @@ public class LoginPanel extends JPanel {
         loginButton.setFont(new Font("SansSerif", Font.BOLD, 15));
         loginButton.setBackground(new Color(30, 100, 200));
         loginButton.setForeground(Color.WHITE);
+        loginButton.setOpaque(true);
+        loginButton.setContentAreaFilled(true);
+        loginButton.setBorderPainted(false);
         loginButton.setFocusPainted(false);
         loginButton.setBorder(BorderFactory.createEmptyBorder(10, 40, 10, 40));
         loginButton.setCursor(new Cursor(Cursor.HAND_CURSOR));

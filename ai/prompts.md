@@ -62,7 +62,7 @@ Accepted and integrated into the project. All 25 Java source files (17 model + 4
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Testing/Reviewer Agent
-Related Commit: [Pending Fix Commit]
+Related Commit: d66f35a
 
 ### My Prompt
 I tried to compile the project on my Windows terminal using `javac -d bin -sourcepath src src/Main.java`, but encountered several encoding errors like `Error: unmappable character for encoding GBK`. The code contains UTF-8 characters (arrows, em-dashes) in comments that the default Windows GBK compiler cannot handle. Help me fix this.
@@ -72,3 +72,18 @@ Diagnosed the issue as a charset mismatch between the source files (UTF-8) and t
 
 ### My Decision
 Accepted the diagnosis and solution. Will use `javac -encoding UTF-8 ...` for all future compilations on Windows.
+
+## Prompt 6
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Implementation Agent
+Related Commit: [Pending UI Fix Commit]
+
+### My Prompt
+I conducted a manual test of the GUI and found three critical UI/UX issues: (1) High-DPI font scaling — fonts are too small on high-resolution screens, need global font size increase via UIManager. (2) Button visibility — the login button text is white on a white background, need explicit high-contrast colors. (3) Mock credentials — there is no registration entry visible; need to print at least one Admin and one Player account's ID and password to the console at startup so I can log in.
+
+### AI Response Summary
+Made three targeted fixes across 2 files, compiling cleanly. (1) High-DPI font scaling — added global UIManager.put() calls in Main.java's EDT block before any component creation: default SansSerif 16pt for Button/Label/TextField/PasswordField/ComboBox, 14pt for Table/TableHeader, 15pt for TabbedPane, 14pt Monospaced for TextArea, 14pt bold for TitledBorder. This scales all text globally without individual component changes. (2) Button visibility — root cause was Windows system LookAndFeel ignoring JButton.setBackground(). Two-part fix: (a) switched from UIManager.getSystemLookAndFeelClassName() (Windows L&F) to UIManager.getCrossPlatformLookAndFeelClassName() (Metal L&F) which fully respects explicit button colors; (b) added setOpaque(true), setContentAreaFilled(true), and setBorderPainted(false) to the login button in LoginPanel.java for explicit rendering control, ensuring the dark blue (#1E64C8) background with white text renders correctly regardless of L&F. (3) Mock credentials — added a printCredentials() method in Main.java that prints a formatted box to System.out after data is loaded and before GUI launch, listing all Admin accounts (ID, name, level) with password "admin123" and all Player accounts (ID, name, rank) with password "player123". This works for both first-launch demo data and subsequent loads from CSV.
+
+### My Decision
+Accepted all three fixes. Compiled and tested — fonts scale properly, login button is dark blue with white text, and credentials are printed to console on every launch.

@@ -3,6 +3,7 @@ import service.*;
 import ui.MainFrame;
 
 import javax.swing.*;
+import java.awt.*;
 import java.io.IOException;
 import java.time.LocalDate;
 
@@ -40,14 +41,31 @@ public class Main {
         AuthenticationService authService = new AuthenticationService(dataManager);
         SearchService searchService = new SearchService(dataManager);
 
+        // --- Print credentials to console ---
+        printCredentials(dataManager);
+
         // --- Launch GUI on EDT ---
         SwingUtilities.invokeLater(() -> {
+            // Global font scaling for high-DPI displays
+            Font defaultFont = new Font("SansSerif", Font.PLAIN, 16);
+            Font monoFont = new Font("Monospaced", Font.PLAIN, 14);
+            UIManager.put("Button.font", defaultFont);
+            UIManager.put("Label.font", defaultFont);
+            UIManager.put("TextField.font", defaultFont);
+            UIManager.put("PasswordField.font", defaultFont);
+            UIManager.put("Table.font", new Font("SansSerif", Font.PLAIN, 14));
+            UIManager.put("TableHeader.font", new Font("SansSerif", Font.BOLD, 14));
+            UIManager.put("TabbedPane.font", new Font("SansSerif", Font.PLAIN, 15));
+            UIManager.put("TextArea.font", monoFont);
+            UIManager.put("TitledBorder.font", new Font("SansSerif", Font.BOLD, 14));
+            UIManager.put("ComboBox.font", defaultFont);
+
+            // Use cross-platform Metal L&F — respects explicit JButton background/foreground
+            // (Windows system L&F ignores setBackground on JButton, causing white-on-white)
             try {
-                // Set system look and feel
-                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-            } catch (Exception ignored) {
-                // Fall back to default
-            }
+                UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
+            } catch (Exception ignored) {}
+
             MainFrame frame = new MainFrame(authService, searchService,
                 dataManager, fileService);
             frame.setVisible(true);
@@ -232,5 +250,29 @@ public class Main {
         a2.addPermission(AdminPermission.MANAGE_TEAMS);
         a2.addPermission(AdminPermission.VIEW_LOGS);
         dm.addAdmin(a2);
+    }
+
+    // ========================================================================
+    //  Credential Printer
+    // ========================================================================
+
+    private static void printCredentials(GameDataManager dm) {
+        System.out.println();
+        System.out.println("╔══════════════════════════════════════════╗");
+        System.out.println("║         LOGIN CREDENTIALS               ║");
+        System.out.println("╠══════════════════════════════════════════╣");
+        System.out.println("║  Admin accounts  (password: admin123)   ║");
+        for (Admin a : dm.getAllAdmins()) {
+            System.out.printf("║    ID: %-4s  Name: %-15s  [%s]%n",
+                a.getId(), a.getName(), a.getAdminLevel().getDisplayName());
+        }
+        System.out.println("╠══════════════════════════════════════════╣");
+        System.out.println("║  Player accounts (password: player123)  ║");
+        for (Player p : dm.getAllPlayers()) {
+            System.out.printf("║    ID: %-4s  Name: %-15s  [%s]%n",
+                p.getId(), p.getName(), p.getRank().getDisplayName());
+        }
+        System.out.println("╚══════════════════════════════════════════╝");
+        System.out.println();
     }
 }
