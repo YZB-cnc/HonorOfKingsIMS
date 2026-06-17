@@ -217,17 +217,18 @@ public class FileStorageService {
         for (String line : lines) {
             try {
                 String[] parts = line.split(";", -1);
-                if (parts.length < 5) continue;
+                if (parts.length < 6) continue;
 
                 String id = parts[0];
                 String name = parts[1];
                 LocalDate registerDate = LocalDate.parse(parts[2]);
-                AdminLevel level = AdminLevel.valueOf(parts[3]);
-                Admin admin = new Admin(id, name, registerDate, level);
+                String password = parts[3];
+                AdminLevel level = AdminLevel.valueOf(parts[4]);
+                Admin admin = new Admin(id, name, password, registerDate, level);
 
                 // Parse permissions
-                if (!parts[4].isEmpty()) {
-                    for (String permName : parts[4].split("\\|")) {
+                if (!parts[5].isEmpty()) {
+                    for (String permName : parts[5].split("\\|")) {
                         try {
                             admin.addPermission(AdminPermission.valueOf(permName.trim()));
                         } catch (IllegalArgumentException ignored) {}
@@ -246,27 +247,28 @@ public class FileStorageService {
         for (String line : lines) {
             try {
                 String[] parts = line.split(";", -1);
-                if (parts.length < 9) continue;
+                if (parts.length < 10) continue;
 
                 String id = parts[0];
                 String name = parts[1];
                 LocalDate registerDate = LocalDate.parse(parts[2]);
-                PlayerRank rank = PlayerRank.valueOf(parts[3]);
-                int winCount = Integer.parseInt(parts[4]);
-                int loseCount = Integer.parseInt(parts[5]);
-                HeroRole preferredRole = HeroRole.valueOf(parts[6]);
+                String password = parts[3];
+                PlayerRank rank = PlayerRank.valueOf(parts[4]);
+                int winCount = Integer.parseInt(parts[5]);
+                int loseCount = Integer.parseInt(parts[6]);
+                HeroRole preferredRole = HeroRole.valueOf(parts[7]);
 
-                Player player = new Player(id, name, registerDate, rank, preferredRole);
+                Player player = new Player(id, name, password, registerDate, rank, preferredRole);
                 player.setWinCount(winCount);
                 player.setLoseCount(loseCount);
 
                 // Store reference IDs for pass 2
-                if (!parts[7].isEmpty()) {
-                    pendingPlayerTeamIds.put(id, parts[7]);
+                if (!parts[8].isEmpty()) {
+                    pendingPlayerTeamIds.put(id, parts[8]);
                 }
                 List<String> heroIds = new ArrayList<>();
-                if (!parts[8].isEmpty()) {
-                    heroIds.addAll(Arrays.asList(parts[8].split("\\|")));
+                if (!parts[9].isEmpty()) {
+                    heroIds.addAll(Arrays.asList(parts[9].split("\\|")));
                 }
                 pendingPlayerHeroIds.put(id, heroIds);
 

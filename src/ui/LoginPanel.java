@@ -1,10 +1,12 @@
 package ui;
 
-import service.AuthenticationService;
+import service.*;
+import model.*;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.io.IOException;
 
 /**
  * Login panel with ID and password fields.
@@ -14,14 +16,19 @@ import java.awt.*;
 public class LoginPanel extends JPanel {
 
     private final AuthenticationService authService;
+    private final GameDataManager dataManager;
+    private final FileStorageService fileService;
     private final Runnable onLoginSuccess;
 
     private JTextField idField;
     private JPasswordField passwordField;
     private JLabel errorLabel;
 
-    public LoginPanel(AuthenticationService authService, Runnable onLoginSuccess) {
+    public LoginPanel(AuthenticationService authService, GameDataManager dataManager,
+                      FileStorageService fileService, Runnable onLoginSuccess) {
         this.authService = authService;
+        this.dataManager = dataManager;
+        this.fileService = fileService;
         this.onLoginSuccess = onLoginSuccess;
 
         setLayout(new BorderLayout());
@@ -110,18 +117,46 @@ public class LoginPanel extends JPanel {
         // Login hint
         gbc.gridy = 7;
         JLabel hintLabel = new JLabel(
-            "<html><center>Default passwords:<br>"
-            + "Players: <b>player123</b> &nbsp;|&nbsp; Admins: <b>admin123</b></center></html>",
+            "<html><center>Players: <b>player123</b> &nbsp;|&nbsp; Admins: <b>admin123</b></center></html>",
             SwingConstants.CENTER);
         hintLabel.setFont(new Font("SansSerif", Font.ITALIC, 11));
         hintLabel.setForeground(new Color(140, 140, 140));
         formPanel.add(hintLabel, gbc);
+
+        // Register button
+        gbc.gridy = 8; gbc.gridwidth = 1;
+        gbc.gridx = 0;
+        JPanel regWrapper = new JPanel();
+        regWrapper.setOpaque(false);
+        JButton registerButton = new JButton("Create New Account");
+        registerButton.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        registerButton.setForeground(new Color(30, 100, 200));
+        registerButton.setBorderPainted(false);
+        registerButton.setContentAreaFilled(false);
+        registerButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        registerButton.addActionListener(e -> openRegisterDialog());
+        regWrapper.add(registerButton);
+        formPanel.add(regWrapper, gbc);
 
         add(formPanel, BorderLayout.CENTER);
 
         // Enter key triggers login
         passwordField.addActionListener(e -> attemptLogin());
         idField.addActionListener(e -> passwordField.requestFocus());
+    }
+
+    private void openRegisterDialog() {
+        RegisterDialog dialog = new RegisterDialog(
+            (JFrame) SwingUtilities.getWindowAncestor(this), authService);
+        dialog.setVisible(true);
+        if (dialog.isRegistered()) {
+            // Persist the new account immediately
+            try {
+                fileService.saveAll(dataManager);
+            } catch (java.io.IOException ex) {
+                System.err.println("[WARN] Could not save after registration: " + ex.getMessage());
+            }
+        }
     }
 
     private void attemptLogin() {

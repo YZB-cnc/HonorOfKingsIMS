@@ -9,11 +9,13 @@ import java.time.LocalDate;
 public abstract class Person implements Identifiable {
     private String id;
     private String name;
+    private String password;
     private LocalDate registerDate;
 
-    public Person(String id, String name, LocalDate registerDate) {
+    public Person(String id, String name, String password, LocalDate registerDate) {
         this.id = id;
         this.name = name;
+        this.password = password;
         this.registerDate = registerDate;
     }
 
@@ -24,11 +26,14 @@ public abstract class Person implements Identifiable {
     @Override
     public String getName() { return name; }
 
+    public String getPassword() { return password; }
+
     public LocalDate getRegisterDate() { return registerDate; }
 
     // --- Setters ---
     public void setId(String id) { this.id = id; }
     public void setName(String name) { this.name = name; }
+    public void setPassword(String password) { this.password = password; }
     public void setRegisterDate(LocalDate registerDate) { this.registerDate = registerDate; }
 
     // --- Abstract methods ---

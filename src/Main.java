@@ -169,52 +169,52 @@ public class Main {
         dm.addHero(h6);
 
         // --- Players ---
-        Player p1 = new Player("P001", "DragonSlayer", LocalDate.of(2025, 1, 15),
+        Player p1 = new Player("P001", "DragonSlayer", "player123", LocalDate.of(2025, 1, 15),
             PlayerRank.DIAMOND, HeroRole.ASSASSIN);
         p1.setWinCount(85); p1.setLoseCount(40);
         p1.addHero(h1);
         p1.addHero(h6);
         dm.addPlayer(p1);
 
-        Player p2 = new Player("P002", "MoonGoddess", LocalDate.of(2025, 2, 20),
+        Player p2 = new Player("P002", "MoonGoddess", "player123", LocalDate.of(2025, 2, 20),
             PlayerRank.PLATINUM, HeroRole.MAGE);
         p2.setWinCount(60); p2.setLoseCount(35);
         p2.addHero(h2);
         p2.addHero(h5);
         dm.addPlayer(p2);
 
-        Player p3 = new Player("P003", "IronWall", LocalDate.of(2025, 3, 10),
+        Player p3 = new Player("P003", "IronWall", "player123", LocalDate.of(2025, 3, 10),
             PlayerRank.GOLD, HeroRole.TANK);
         p3.setWinCount(30); p3.setLoseCount(28);
         p3.addHero(h3);
         dm.addPlayer(p3);
 
-        Player p4 = new Player("P004", "StarArrow", LocalDate.of(2025, 1, 8),
+        Player p4 = new Player("P004", "StarArrow", "player123", LocalDate.of(2025, 1, 8),
             PlayerRank.MASTER, HeroRole.MARKSMAN);
         p4.setWinCount(120); p4.setLoseCount(45);
         p4.addHero(h4);
         p4.addHero(h1);
         dm.addPlayer(p4);
 
-        Player p5 = new Player("P005", "HealingDew", LocalDate.of(2025, 4, 5),
+        Player p5 = new Player("P005", "HealingDew", "player123", LocalDate.of(2025, 4, 5),
             PlayerRank.SILVER, HeroRole.SUPPORT);
         p5.setWinCount(15); p5.setLoseCount(22);
         p5.addHero(h5);
         dm.addPlayer(p5);
 
-        Player p6 = new Player("P006", "ShadowStrike", LocalDate.of(2025, 2, 14),
+        Player p6 = new Player("P006", "ShadowStrike", "player123", LocalDate.of(2025, 2, 14),
             PlayerRank.DIAMOND, HeroRole.ASSASSIN);
         p6.setWinCount(72); p6.setLoseCount(33);
         p6.addHero(h1);
         dm.addPlayer(p6);
 
-        Player p7 = new Player("P007", "WarHorse", LocalDate.of(2025, 3, 22),
+        Player p7 = new Player("P007", "WarHorse", "player123", LocalDate.of(2025, 3, 22),
             PlayerRank.GOLD, HeroRole.WARRIOR);
         p7.setWinCount(42); p7.setLoseCount(38);
         p7.addHero(h6);
         dm.addPlayer(p7);
 
-        Player p8 = new Player("P008", "PhoenixFire", LocalDate.of(2025, 5, 1),
+        Player p8 = new Player("P008", "PhoenixFire", "player123", LocalDate.of(2025, 5, 1),
             PlayerRank.BRONZE, HeroRole.MAGE);
         p8.setWinCount(8); p8.setLoseCount(18);
         p8.addHero(h2);
@@ -268,11 +268,11 @@ public class Main {
         dm.addMatch(m4);
 
         // --- Admins ---
-        Admin a1 = new Admin("A001", "AdminMaster", LocalDate.of(2025, 1, 1),
+        Admin a1 = new Admin("A001", "AdminMaster", "admin123", LocalDate.of(2025, 1, 1),
             AdminLevel.SUPER_ADMIN);
         dm.addAdmin(a1);
 
-        Admin a2 = new Admin("A002", "ModHelper", LocalDate.of(2025, 2, 1),
+        Admin a2 = new Admin("A002", "ModHelper", "admin123", LocalDate.of(2025, 2, 1),
             AdminLevel.MODERATOR);
         a2.addPermission(AdminPermission.MANAGE_PLAYERS);
         a2.addPermission(AdminPermission.MANAGE_TEAMS);

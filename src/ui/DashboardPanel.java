@@ -20,9 +20,11 @@ public class DashboardPanel extends JPanel {
     private final AuthenticationService authService;
     private final SearchService searchService;
     private final GameDataManager dataManager;
+    private final FileStorageService fileService;
     private final Runnable onLogout;
 
     private JTabbedPane tabbedPane;
+    private UserManagementPanel userManagementPanel;
 
     // --- Player Lookup components ---
     private JTextField playerSearchField;
@@ -50,10 +52,12 @@ public class DashboardPanel extends JPanel {
     public DashboardPanel(AuthenticationService authService,
                           SearchService searchService,
                           GameDataManager dataManager,
+                          FileStorageService fileService,
                           Runnable onLogout) {
         this.authService = authService;
         this.searchService = searchService;
         this.dataManager = dataManager;
+        this.fileService = fileService;
         this.onLogout = onLogout;
 
         setLayout(new BorderLayout());
@@ -69,6 +73,13 @@ public class DashboardPanel extends JPanel {
         tabbedPane.addTab("Team Overview", createTeamOverviewTab());
         tabbedPane.addTab("Hero Browser", createHeroBrowserTab());
         tabbedPane.addTab("Leaderboard", createLeaderboardTab());
+
+        // Super Admin: add user management tab
+        if (authService.isSuperAdmin()) {
+            userManagementPanel = new UserManagementPanel(authService, dataManager,
+                this::refreshAll);
+            tabbedPane.addTab("User Mgmt", userManagementPanel);
+        }
 
         add(tabbedPane, BorderLayout.CENTER);
     }
@@ -95,7 +106,19 @@ public class DashboardPanel extends JPanel {
         summaryLabel.setForeground(new Color(200, 210, 230));
         bar.add(summaryLabel, BorderLayout.CENTER);
 
-        // Logout button (right)
+        // Right-side buttons: Profile + Logout
+        JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        rightPanel.setOpaque(false);
+
+        JButton profileButton = new JButton("Profile");
+        profileButton.setFont(new Font("SansSerif", Font.BOLD, 12));
+        profileButton.setBackground(new Color(50, 140, 80));
+        profileButton.setForeground(Color.WHITE);
+        profileButton.setFocusPainted(false);
+        profileButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        profileButton.addActionListener(e -> openProfileDialog());
+        rightPanel.add(profileButton);
+
         JButton logoutButton = new JButton("Logout");
         logoutButton.setFont(new Font("SansSerif", Font.BOLD, 12));
         logoutButton.setBackground(new Color(200, 60, 60));
@@ -103,9 +126,33 @@ public class DashboardPanel extends JPanel {
         logoutButton.setFocusPainted(false);
         logoutButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
         logoutButton.addActionListener(e -> onLogout.run());
-        bar.add(logoutButton, BorderLayout.EAST);
+        rightPanel.add(logoutButton);
+
+        bar.add(rightPanel, BorderLayout.EAST);
 
         return bar;
+    }
+
+    private void openProfileDialog() {
+        ProfileDialog dialog = new ProfileDialog(
+            (JFrame) SwingUtilities.getWindowAncestor(this),
+            authService,
+            () -> {
+                // Called after username change or account deletion
+                updateUserInfo();
+                try {
+                    fileService.saveAll(dataManager);
+                } catch (java.io.IOException ex) {
+                    System.err.println("[WARN] Save failed: " + ex.getMessage());
+                }
+                if (!authService.isLoggedIn()) {
+                    onLogout.run();  // account was deleted — force logout
+                }
+            });
+        dialog.setVisible(true);
+        // Refresh after dialog closes (changes may have been made)
+        updateUserInfo();
+        refreshAll();
     }
 
     // ========================================================================

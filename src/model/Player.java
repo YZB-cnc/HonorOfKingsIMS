@@ -18,9 +18,9 @@ public class Player extends Person implements Persistable, Searchable {
 
     // --- Constructors ---
 
-    public Player(String id, String name, LocalDate registerDate,
+    public Player(String id, String name, String password, LocalDate registerDate,
                   PlayerRank rank, HeroRole preferredRole) {
-        super(id, name, registerDate);
+        super(id, name, password, registerDate);
         this.rank = rank;
         this.preferredRole = preferredRole;
         this.winCount = 0;
@@ -110,6 +110,7 @@ public class Player extends Person implements Persistable, Searchable {
             getId(),
             getName(),
             getRegisterDate().toString(),
+            getPassword(),
             rank.name(),
             String.valueOf(winCount),
             String.valueOf(loseCount),
@@ -122,17 +123,18 @@ public class Player extends Person implements Persistable, Searchable {
     @Override
     public void fromCsvRow(String row) {
         String[] parts = row.split(";", -1);
-        if (parts.length < 9) return;
+        if (parts.length < 10) return;
 
         setId(parts[0]);
         setName(parts[1]);
         setRegisterDate(LocalDate.parse(parts[2]));
-        this.rank = PlayerRank.valueOf(parts[3]);
-        this.winCount = Integer.parseInt(parts[4]);
-        this.loseCount = Integer.parseInt(parts[5]);
-        this.preferredRole = HeroRole.valueOf(parts[6]);
-        // parts[7] = teamId — object resolution deferred to FileStorageService
-        // parts[8] = heroPoolIds — object resolution deferred to FileStorageService
+        setPassword(parts[3]);
+        this.rank = PlayerRank.valueOf(parts[4]);
+        this.winCount = Integer.parseInt(parts[5]);
+        this.loseCount = Integer.parseInt(parts[6]);
+        this.preferredRole = HeroRole.valueOf(parts[7]);
+        // parts[8] = teamId — object resolution deferred to FileStorageService
+        // parts[9] = heroPoolIds — object resolution deferred to FileStorageService
     }
 
     @Override

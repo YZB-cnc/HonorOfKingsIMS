@@ -14,8 +14,8 @@ public class Admin extends Person implements Persistable {
 
     // --- Constructors ---
 
-    public Admin(String id, String name, LocalDate registerDate, AdminLevel adminLevel) {
-        super(id, name, registerDate);
+    public Admin(String id, String name, String password, LocalDate registerDate, AdminLevel adminLevel) {
+        super(id, name, password, registerDate);
         this.adminLevel = adminLevel;
         this.permissions = new HashSet<>();
         // Super admins get all permissions by default
@@ -84,6 +84,7 @@ public class Admin extends Person implements Persistable {
             getId(),
             getName(),
             getRegisterDate().toString(),
+            getPassword(),
             adminLevel.name(),
             permIds.toString()
         );
@@ -92,16 +93,17 @@ public class Admin extends Person implements Persistable {
     @Override
     public void fromCsvRow(String row) {
         String[] parts = row.split(";", -1);
-        if (parts.length < 5) return;
+        if (parts.length < 6) return;
 
         setId(parts[0]);
         setName(parts[1]);
         setRegisterDate(LocalDate.parse(parts[2]));
-        this.adminLevel = AdminLevel.valueOf(parts[3]);
+        setPassword(parts[3]);
+        this.adminLevel = AdminLevel.valueOf(parts[4]);
 
         this.permissions.clear();
-        if (!parts[4].isEmpty()) {
-            for (String permName : parts[4].split("\\|")) {
+        if (!parts[5].isEmpty()) {
+            for (String permName : parts[5].split("\\|")) {
                 try {
                     permissions.add(AdminPermission.valueOf(permName.trim()));
                 } catch (IllegalArgumentException ignored) {

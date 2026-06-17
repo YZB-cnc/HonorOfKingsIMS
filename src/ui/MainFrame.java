@@ -44,9 +44,10 @@ public class MainFrame extends JFrame {
         cardLayout = new CardLayout();
         mainPanel = new JPanel(cardLayout);
 
-        loginPanel = new LoginPanel(authService, this::onLoginSuccess);
+        loginPanel = new LoginPanel(authService, dataManager, fileService,
+            this::onLoginSuccess);
         dashboardPanel = new DashboardPanel(authService, searchService,
-            dataManager, this::onLogout);
+            dataManager, fileService, this::onLogout);
 
         mainPanel.add(loginPanel, "login");
         mainPanel.add(dashboardPanel, "dashboard");

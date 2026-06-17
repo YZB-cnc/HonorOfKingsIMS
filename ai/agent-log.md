@@ -108,6 +108,12 @@ Three-part improvement eliminating all hardcoded font sizes. (1) `detectScaleFac
 Related commits:
 - dc58e20 [Fix] dynamic OS-level font scaling via getDefaultTransform() reflection + JDK guidance
 
+**Account & Authentication System Expansion:**
+Implemented full account lifecycle management across 10 files (7 modified + 3 new). Model layer: added `password` field to Person with constructor `(id, name, password, registerDate)`; Player and Admin constructors, toCsvRow/fromCsvRow updated; CSV format shifted (password at column 3, all subsequent columns +1). AuthenticationService fully reworked: replaced hardcoded `"player123"`/`"admin123"` strings with per-user password field; added `registerPlayer()`/`registerAdmin()` with cross-registry ID uniqueness check; `changePassword()` with old-password verification; `changeUsername()`; `deleteOwnAccount()` with auto-logout; `isSuperAdmin()` check; `getAllUsers()`; `adminDeleteUser()` (cannot self-delete); `adminResetPassword()`. Three new UI classes: RegisterDialog (modal, radio-toggles Player/Admin fields, validates password match), ProfileDialog (3 tabs: username/password/delete with double confirmation), UserManagementPanel (JTable of all users, delete + reset-password actions, conditional 5th tab in DashboardPanel visible only to Super Admin). Existing UI updates: LoginPanel gains Register button + GameDataManager/FileStorageService references for post-registration save; DashboardPanel gains Profile button in top bar + conditional UserManagement tab; MainFrame passes new service dependencies. Main.java: all 8 Player + 2 Admin constructors updated with passwords; stale CSV files removed. Total: 28 Java source files compiling cleanly.
+
+Related commits:
+- [Pending Auth Feature Commit] [Feat] account management, Super Admin role, Register/Profile/UserManagement UI
+
 ## Testing/Reviewer Agent
 Main contribution:
 Diagnosed a compilation failure on Windows caused by a character-encoding mismatch between source files and the javac compiler. The project's Java source files are authored in UTF-8 and contain special Unicode characters in comments: em dashes (—) in Javadoc summaries (e.g., `MatchRecord.java:9: Immutable after construction — once a match is recorded...`), arrows (→) in method documentation (e.g., `GameDataManager.java:40: e.g., "P" → "P001"`), and other non-ASCII punctuation. On Windows, the default javac charset is the system's active code page — typically GBK (CP936) on Chinese-localized Windows — which cannot map these UTF-8 characters, producing `Error: unmappable character for encoding GBK` at 9 locations across 5 files (Equipment.java, Hero.java, MatchRecord.java, Player.java, Team.java).
@@ -135,7 +141,7 @@ Related commits:
 Diagnosed and fixed a UI state bug where the DashboardPanel top bar displayed "Logged in: Unknown" after successful login. Root cause analysis: DashboardPanel is constructed during MainFrame initialization (before any user logs in). The `createTopBar()` method reads `authService.getCurrentUser()` which returns `null`, and stores the resulting "Unknown" text in a **local** `JLabel` variable — inaccessible after `createTopBar()` returns. The `refreshAll()` method (called after login) only updated tab contents (player table, leaderboard, hero table, team details) but never touched the top bar. Fix: (1) promoted `userLabel` from local variable to private field; (2) added `updateUserInfo()` method that reads `authService.getCurrentUser()` and updates the label text; (3) `updateUserInfo()` is called at the start of `refreshAll()` so the label refreshes after every login. This also correctly handles logout-re-login cycles. The fix touches 3 locations in DashboardPanel.java: field declaration, label assignment in `createTopBar()`, and the new `updateUserInfo()` method called from `refreshAll()`.
 
 Related commits:
-- [Pending Unknown User Fix] [Fix] state management bug: "Logged in: Unknown" after login
+- 678b44f [Fix] state management bug: "Logged in: Unknown" after login
 
 ## Documentation Agent
 Main contribution:

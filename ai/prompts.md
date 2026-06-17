@@ -152,7 +152,7 @@ Accepted dynamic font scaling and JDK guidance. Code compiles on both Java 8 and
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Testing/Reviewer Agent
-Related Commit: [Pending Unknown User Fix]
+Related Commit: 678b44f
 
 ### My Prompt
 I ran the project using Java 25 and the dynamic fonts look perfect. However, I found a state management bug: after logging in, the UI displays "Logged in: Unknown" in the top corner instead of the actual user's name. Diagnose and fix the bug. Check AuthenticationService, LoginPanel, and DashboardPanel. Ensure the user's name is retrieved from GameDataManager and correctly passed to the UI label.
@@ -162,3 +162,18 @@ Diagnosed the bug as a **component lifecycle issue** in DashboardPanel, not an A
 
 ### My Decision
 Accepted the fix. The user label now correctly displays the logged-in user's name after login.
+
+## Prompt 12
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Implementation Agent
+Related Commit: [Pending Auth Feature Commit]
+
+### My Prompt
+Expand the Account and Authentication System. Update models to support account registration, self-deletion, and username/password modification with persistent storage. Implement Super Admin privilege level with at least one mock Super Admin. Add UI: Register option from Login screen, Profile/Settings panel for logged-in users, and UserManagementPanel only visible to Super Admin (view/delete users, reset passwords). Do not modify Player/Team lookup, Hero data, or Leaderboard.
+
+### AI Response Summary
+Implemented across 10 files (7 modified, 3 new). (1) Model layer: Added `password` field to Person abstract class with getter/setter, updated Person constructor signature to `(String id, String name, String password, LocalDate registerDate)`. Updated Player and Admin constructors, toCsvRow/fromCsvRow to include password column (CSV format shifted: password inserted after registerDate). (2) AuthenticationService rework: Replaced hardcoded password constants with per-user passwords stored on Person objects. Added methods: registerPlayer(id, name, password, rank, role), registerAdmin(id, name, password, level), changePassword(oldPw, newPw), changeUsername(newName), deleteOwnAccount(), getAllUsers(), adminDeleteUser(targetId), adminResetPassword(targetId, newPw), isSuperAdmin(). ID uniqueness enforced across Player+Admin registries. (3) FileStorageService: Updated CSV column parsing for players (9→10 columns with password at index 3) and admins (5→6 columns with password at index 3). All column indices after password shifted by +1. (4) RegisterDialog (new, ~170 lines): Modal JDialog with GridBagLayout form. Fields: ID, Username, Password, Confirm Password. Radio buttons toggle Player fields (Rank combo + Preferred Role combo) vs Admin fields (Admin Level combo). Validates password match before calling authService.registerPlayer/registerAdmin. Shows success dialog with the registered ID. (5) ProfileDialog (new, ~150 lines): Modal JDialog with 3 tabs: Change Username (shows current name, new name field), Change Password (old/new/confirm fields with validation), Delete Account (danger zone with double confirmation). Callback notifies DashboardPanel to refresh and save. (6) UserManagementPanel (new, ~140 lines): JPanel with JTable (ID, Name, Type, Role/Level columns) showing all users from authService.getAllUsers(). Delete Selected User button with confirmation dialog. Reset Password button with input dialog. Refresh button. Added as conditional 5th tab in DashboardPanel only when authService.isSuperAdmin(). (7) LoginPanel: Added Register button below login hint, opens RegisterDialog and auto-saves on success. (8) DashboardPanel: Added Profile button (green) next to logout button in top bar. openProfileDialog() handles save + logout on account deletion. Added UserManagementPanel tab conditionally. (9) MainFrame: Constructor updated to pass dataManager+fileService to both LoginPanel and DashboardPanel. (10) Main.java: All 8 Player and 2 Admin constructor calls updated with password parameters ("player123"/"admin123"). Stale data/*.csv files removed for clean regeneration.
+
+### My Decision
+Accepted the full Account and Authentication expansion. All 28 Java files compile cleanly.
