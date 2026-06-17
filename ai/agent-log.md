@@ -9,3 +9,35 @@ I reviewed and accepted the code/design.
 
 Related commits:
 - fb45eb5 [Docs] update plan.md to include Swing GUI and Data Persistence extra credits
+
+## Implementation Agent
+Main contribution:
+Implemented the complete core model layer as 17 Java source files in src/model/, compiling cleanly on Java 8 (OpenJDK 1.8.0_292). The implementation covers all 7 requested model classes plus their dependencies:
+
+**Model Classes (7):**
+- `Person.java` — Abstract base with id/name/registerDate fields; declares abstract getRole() and getDashboardInfo() for polymorphic display
+- `Player.java` — Competitive stats (rank, W/L, win rate), team reference (nullable for free agents), hero pool, Keyword-searchable across name/rank/role; CSV serialization stores team and hero references as IDs
+- `Admin.java` — Admin level with auto-granted permissions for SUPER_ADMIN; add/remove/hasPermission helpers; CSV serializes permission set with "|" delimiter
+- `Hero.java` — Base stats via HeroStats value object, recommended equipment list, combat power formula (weighted sum of stats); CSV stores stats as comma-separated sub-record
+- `Equipment.java` — Type, price, statBonuses Map<String, Integer>; add/get/remove stat bonus helpers; totalBonusValue computed; CSV stores bonuses as key:value pairs
+- `Team.java` — Player aggregation with addPlayer/removePlayer maintaining bidirectional consistency (sets player.team); W/L record with win rate; searchable by name and member player names
+- `MatchRecord.java` — Immutable core (all fields final), mutable performance Map<Player, MatchPlayerStats>; winner/loser detection, totalKills aggregation across all performances
+
+**Supporting Types (10):**
+- 5 Enums: HeroRole, EquipmentType, PlayerRank (with tier ordering), AdminLevel, AdminPermission — all with displayName for UI
+- 2 Immutable Value Objects: HeroStats (6 combat stats), MatchPlayerStats (5 metrics + KDA ratio computation)
+- 3 Interfaces: Identifiable, Persistable (CSV contract with ";" delimiter), Searchable (case-insensitive keyword match)
+
+**Key design decisions during implementation:**
+1. Direct object references (user's instruction) instead of the architecture's pure ID-based pattern — Player holds Team reference and List<Hero> directly
+2. toString() avoids infinite recursion on circular Player↔Team reference by printing only the related object's name
+3. CSV serialization stores object references as IDs (team.getId()) to keep serialization flat; object resolution deferred to FileStorageService
+4. Team.addPlayer/removePlayer maintain referential integrity by updating both sides of the relationship
+5. MatchRecord enforces immutability with final fields; only performance data can be added after construction
+6. All code is Java 8 compatible (no isBlank/List.of/var) after fixing one isBlank()→trim().isEmpty() issue
+
+Human decision:
+I reviewed and accepted the code/design.
+
+Related commits:
+- 35fa965 [Feat] implement core model classes with encapsulation, collections, and toString overrides
