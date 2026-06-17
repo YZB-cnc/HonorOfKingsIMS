@@ -315,7 +315,7 @@ Accepted the test suite. All 25 test cases documented with real project data and
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Documentation Agent
-Related Commit: [Final Docs Commit]
+Related Commit: f426f89
 
 ### My Prompt
 Final documentation phase: create docs/design.md documenting the final system architecture (class models, data management flow, UI layout structure with JSplitPane/JTabbedPane). Update README.md with all final features (Super Admin panel, Team/Player CRUD, Hero Browser, Leaderboard), Java 17+ execution instructions, default mock credentials. Document everything.
