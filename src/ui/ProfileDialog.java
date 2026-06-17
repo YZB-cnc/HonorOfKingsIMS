@@ -143,35 +143,16 @@ public class ProfileDialog extends JDialog {
 
     private JPanel createDeletePanel() {
         JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
+        panel.setBorder(BorderFactory.createEmptyBorder(32, 24, 32, 24));
 
-        Font baseFont = UIManager.getFont("Label.font");
-
-        JLabel dangerHeader = new JLabel("Danger Zone", SwingConstants.CENTER);
-        dangerHeader.setFont(baseFont.deriveFont(Font.BOLD, baseFont.getSize() + 6f));
-        dangerHeader.setForeground(Color.RED);
-        panel.add(dangerHeader);
-
-        JPanel spacer = new JPanel();
-        spacer.setPreferredSize(new Dimension(10, 16));
-        panel.add(spacer);
-
-        JLabel warning = new JLabel(
-            "<html><center>Deleting your account is permanent.<br>"
-            + "All your data will be lost.<br><br>"
-            + "Are you sure you want to proceed?</center></html>",
-            SwingConstants.CENTER);
-        warning.setFont(baseFont);
-        panel.add(warning);
-
-        JPanel buttonBar = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 20));
         JButton deleteButton = new JButton("Delete My Account");
         deleteButton.setBackground(new Color(200, 50, 50));
         deleteButton.setForeground(Color.WHITE);
         deleteButton.addActionListener(e -> {
             int confirm = JOptionPane.showConfirmDialog(this,
-                "Are you absolutely sure you want to delete your account?\n"
-                + "This action cannot be undone.",
+                "WARNING: Deleting your account is permanent.\n"
+                + "All your data will be lost and cannot be recovered.\n\n"
+                + "Are you absolutely sure you want to proceed?",
                 "Confirm Account Deletion",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.WARNING_MESSAGE);
@@ -182,9 +163,7 @@ public class ProfileDialog extends JDialog {
                 dispose();
             }
         });
-        buttonBar.add(deleteButton);
-
-        panel.add(buttonBar);
+        panel.add(deleteButton);
 
         return panel;
     }

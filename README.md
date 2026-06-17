@@ -94,7 +94,7 @@ Login credentials are printed to the console on every launch. Here are the defau
 
 | ID | Name | Level | Password |
 |---|---|---|---|
-| `A001` | AdminMaster | Super Admin | `admin123` |
+| `A001` | AdminMaster | Super Admin | `admin` |
 | `A002` | ModHelper | Moderator | `admin123` |
 
 Super Admins have all permissions. Moderators have limited permissions (MANAGE_PLAYERS, MANAGE_TEAMS, VIEW_LOGS).

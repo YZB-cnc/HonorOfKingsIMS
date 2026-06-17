@@ -118,7 +118,13 @@ Related commits:
 (1) UserManagementPanel rework: Added "Password" column with masked display ("••••••••" / "(none)"). Table now excludes the logged-in Super Admin via ID comparison in refreshUserTable(). All hardcoded `setFont()` calls removed — header derives from `UIManager.getFont("Label.font").deriveFont(Font.BOLD, baseSize + 4f)`. Table/header fonts inherit from global UIManager defaults. Password reset dialog field widened to 20 cols. (2) Field width fix: RegisterDialog and ProfileDialog password/text fields upgraded from 15 to 20 columns. Added `weightx = 1.0` to field-column GridBagConstraints to prevent GridBagLayout from collapsing fields to minimum width despite column count. Dialogs widened to 440px/460px. (3) Font consistency: Removed ALL hardcoded `new Font("SansSerif", ..., N)` calls from RegisterDialog, ProfileDialog, and UserManagementPanel. Title headers use UIManager-derived fonts with scalable emphasis. Removed HTML `<font size='4'>` from delete warning. All components now inherit from globally-scaled UIManager defaults set by the FontUIResource iteration in Main.java.
 
 Related commits:
-- [Pending Auth Bug Fix Commit] [Fix] UserManagementPanel table, password field widths, font consistency
+- f71d3a6 [Fix] UserManagementPanel table, password field widths, font consistency
+
+**Profile Layout + Super Admin Navigation Fixes:**
+(1) ProfileDialog delete tab: removed the inline "Danger Zone" header, spacer, and multi-line HTML warning JLabel that overflowed the dialog layout. The tab now contains only the "Delete My Account" button. Full warning text ("Deleting your account is permanent. All your data will be lost...") is shown in a JOptionPane.showConfirmDialog with YES_NO_OPTION and WARNING_MESSAGE icon when the button is clicked. (2) UserManagementPanel navigation: root cause was that the tab was conditionally added in the DashboardPanel constructor via `if (authService.isSuperAdmin())`, but the constructor runs BEFORE any user logs in, so `isSuperAdmin()` always returned false. Fix: removed static tab creation; added `updateUserManagementTab()` method called from `refreshAll()` which dynamically evaluates `authService.isSuperAdmin()` and either creates+inserts the tab (via `tabbedPane.insertTab("User Mgmt", ...)`) or removes it (via `tabbedPane.removeTabAt(tabIndex)`) depending on the current login state. This also correctly handles logout-relogin cycles where a regular user logs in after a Super Admin.
+
+Related commits:
+- [Pending Layout Fix Commit] [Fix] Profile delete layout, UserManagementPanel dynamic tab integration
 
 ## Testing/Reviewer Agent
 Main contribution:

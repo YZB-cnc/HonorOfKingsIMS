@@ -182,7 +182,7 @@ Accepted the full Account and Authentication expansion. All 28 Java files compil
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Implementation Agent
-Related Commit: [Pending Auth Bug Fix Commit]
+Related Commit: f71d3a6
 
 ### My Prompt
 Three critical issues found in the auth implementation: (1) UserManagementPanel is incomplete — must display ALL registered users excluding the logged-in Super Admin, with columns for User ID, Username, Password (masked), and Role, plus functional Delete and Reset Password buttons. (2) Password/text fields in ProfileDialog and RegisterDialog collapse due to missing initial width — must explicitly use column-width constructors like new JPasswordField(20). (3) New auth panels have inconsistent font sizes that don't respect the global UIManager DPI scaling — remove hardcoded small fonts and rely on UIManager defaults.
@@ -192,3 +192,18 @@ Fixed all three issues across 3 files. (1) UserManagementPanel rework: Added "Pa
 
 ### My Decision
 Accepted all three fixes. Compiles cleanly — all auth panels now respect global DPI font scaling and display correctly.
+
+## Prompt 14
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Implementation Agent
+Related Commit: [Pending Layout Fix Commit]
+
+### My Prompt
+Two critical UI layout and navigation issues remain: (1) Profile/Settings delete panel has too much warning text breaking the window layout — remove long warning texts, use JOptionPane.showConfirmDialog for confirmation instead. (2) UserManagementPanel is completely hidden/inaccessible — must integrate into DashboardPanel's JTabbedPane as a tab alongside Player Lookup, Team Overview, etc., only visible when the logged-in user is a Super Admin.
+
+### AI Response Summary
+Fixed both issues in 2 files. (1) ProfileDialog delete tab simplified: removed the inline "Danger Zone" header, spacer, and multi-line HTML warning label that broke the layout. The panel now contains only the "Delete My Account" button. When clicked, a detailed JOptionPane.showConfirmDialog displays the full warning ("Deleting your account is permanent. All your data will be lost...") with YES_NO_OPTION and WARNING_MESSAGE icon. (2) UserManagementPanel navigation root cause: the tab was conditionally added in DashboardPanel's constructor via `if (authService.isSuperAdmin())`, but no user is logged in during construction, so `isSuperAdmin()` always returned false and the tab was never created. Fix: removed static tab creation from constructor; added `updateUserManagementTab()` method with dynamic logic — uses `tabbedPane.indexOfTab("User Mgmt")` to check if the tab already exists; if Super Admin is logged in and tab doesn't exist, creates UserManagementPanel and inserts it via `tabbedPane.insertTab("User Mgmt", ...)` at the end of the tab bar and auto-selects it; if not Super Admin and tab exists, removes it via `tabbedPane.removeTabAt(tabIndex)`. Called from `refreshAll()` which runs after every login/logout cycle, ensuring the tab appears/disappears correctly across login sessions.
+
+### My Decision
+Accepted both fixes. Profile delete tab is now clean, and User Management tab appears correctly for Super Admin accounts after login.

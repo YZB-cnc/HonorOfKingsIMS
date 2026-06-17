@@ -74,13 +74,6 @@ public class DashboardPanel extends JPanel {
         tabbedPane.addTab("Hero Browser", createHeroBrowserTab());
         tabbedPane.addTab("Leaderboard", createLeaderboardTab());
 
-        // Super Admin: add user management tab
-        if (authService.isSuperAdmin()) {
-            userManagementPanel = new UserManagementPanel(authService, dataManager,
-                this::refreshAll);
-            tabbedPane.addTab("User Mgmt", userManagementPanel);
-        }
-
         add(tabbedPane, BorderLayout.CENTER);
     }
 
@@ -590,5 +583,38 @@ public class DashboardPanel extends JPanel {
         }
         teamDetailArea.setText(sb.toString());
         teamDetailArea.setCaretPosition(0);
+
+        // Dynamically manage User Management tab based on login state
+        // (constructor runs before login, so we must add/remove here)
+        updateUserManagementTab();
+    }
+
+    /**
+     * Adds or removes the User Management tab depending on whether the
+     * currently logged-in user is a Super Admin.  Called from refreshAll()
+     * so it re-evaluates after every login / logout.
+     */
+    private void updateUserManagementTab() {
+        int tabIndex = tabbedPane.indexOfTab("User Mgmt");
+        boolean tabExists = tabIndex >= 0;
+
+        if (authService.isSuperAdmin()) {
+            if (!tabExists) {
+                userManagementPanel = new UserManagementPanel(authService,
+                    dataManager, this::refreshAll);
+                // Insert before the last tab (Leaderboard) so it appears
+                // between Leaderboard and any future tabs
+                tabbedPane.insertTab("User Mgmt", null, userManagementPanel,
+                    null, tabbedPane.getTabCount());
+                tabbedPane.setSelectedComponent(userManagementPanel);
+            } else {
+                userManagementPanel.refreshUserTable();
+            }
+        } else {
+            if (tabExists) {
+                tabbedPane.removeTabAt(tabIndex);
+                userManagementPanel = null;
+            }
+        }
     }
 }
