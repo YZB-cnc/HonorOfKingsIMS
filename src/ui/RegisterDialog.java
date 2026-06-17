@@ -9,6 +9,7 @@ import java.awt.*;
 /**
  * Registration dialog accessible from the Login screen.
  * Supports registering both Player and Admin accounts.
+ * All fonts inherit from global UIManager defaults (DPI-aware).
  */
 public class RegisterDialog extends JDialog {
 
@@ -28,59 +29,62 @@ public class RegisterDialog extends JDialog {
         super(parent, "Register New Account", true);
         this.authService = authService;
 
-        setSize(420, 520);
+        setSize(440, 540);
         setLocationRelativeTo(parent);
         setResizable(false);
 
         JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
+        panel.setBorder(BorderFactory.createEmptyBorder(16, 24, 16, 24));
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.insets = new Insets(6, 5, 6, 5);
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
         int y = 0;
 
-        // Title
+        // Title — derived from UIManager font (respects DPI scaling)
         gbc.gridx = 0; gbc.gridy = y++; gbc.gridwidth = 2;
+        gbc.weightx = 0;
         JLabel title = new JLabel("Create New Account", SwingConstants.CENTER);
-        title.setFont(new Font("SansSerif", Font.BOLD, 18));
+        Font baseFont = UIManager.getFont("Label.font");
+        title.setFont(baseFont.deriveFont(Font.BOLD, baseFont.getSize() + 4f));
         panel.add(title, gbc);
 
         // ID
+        gbc.weightx = 0;
         gbc.gridwidth = 1;
         gbc.gridx = 0; gbc.gridy = y;
         panel.add(new JLabel("ID:"), gbc);
-        gbc.gridx = 1;
-        idField = new JTextField(15);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        idField = new JTextField(20);
         panel.add(idField, gbc);
         y++;
 
         // Username
-        gbc.gridx = 0; gbc.gridy = y;
+        gbc.gridx = 0; gbc.gridy = y; gbc.weightx = 0;
         panel.add(new JLabel("Username:"), gbc);
-        gbc.gridx = 1;
-        nameField = new JTextField(15);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        nameField = new JTextField(20);
         panel.add(nameField, gbc);
         y++;
 
         // Password
-        gbc.gridx = 0; gbc.gridy = y;
+        gbc.gridx = 0; gbc.gridy = y; gbc.weightx = 0;
         panel.add(new JLabel("Password:"), gbc);
-        gbc.gridx = 1;
-        passwordField = new JPasswordField(15);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        passwordField = new JPasswordField(20);
         panel.add(passwordField, gbc);
         y++;
 
         // Confirm password
-        gbc.gridx = 0; gbc.gridy = y;
+        gbc.gridx = 0; gbc.gridy = y; gbc.weightx = 0;
         panel.add(new JLabel("Confirm:"), gbc);
-        gbc.gridx = 1;
-        confirmField = new JPasswordField(15);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        confirmField = new JPasswordField(20);
         panel.add(confirmField, gbc);
         y++;
 
         // Account type radio
-        gbc.gridx = 0; gbc.gridy = y; gbc.gridwidth = 2;
+        gbc.gridx = 0; gbc.gridy = y; gbc.gridwidth = 2; gbc.weightx = 0;
         JPanel radioPanel = new JPanel();
         playerRadio = new JRadioButton("Player", true);
         adminRadio = new JRadioButton("Admin");
@@ -98,12 +102,12 @@ public class RegisterDialog extends JDialog {
         pg.insets = new Insets(3, 5, 3, 5); pg.fill = GridBagConstraints.HORIZONTAL;
         pg.gridx = 0; pg.gridy = 0;
         playerFields.add(new JLabel("Rank:"), pg);
-        pg.gridx = 1;
+        pg.gridx = 1; pg.weightx = 1.0;
         rankCombo = new JComboBox<>(PlayerRank.values());
         playerFields.add(rankCombo, pg);
-        pg.gridx = 0; pg.gridy = 1;
+        pg.gridx = 0; pg.gridy = 1; pg.weightx = 0;
         playerFields.add(new JLabel("Preferred Role:"), pg);
-        pg.gridx = 1;
+        pg.gridx = 1; pg.weightx = 1.0;
         roleCombo = new JComboBox<>(HeroRole.values());
         playerFields.add(roleCombo, pg);
 
@@ -117,7 +121,7 @@ public class RegisterDialog extends JDialog {
         ag.insets = new Insets(3, 5, 3, 5); ag.fill = GridBagConstraints.HORIZONTAL;
         ag.gridx = 0; ag.gridy = 0;
         adminFields.add(new JLabel("Admin Level:"), ag);
-        ag.gridx = 1;
+        ag.gridx = 1; ag.weightx = 1.0;
         levelCombo = new JComboBox<>(AdminLevel.values());
         adminFields.add(levelCombo, ag);
 
@@ -127,28 +131,35 @@ public class RegisterDialog extends JDialog {
         y++;
 
         // Error label
-        gbc.gridx = 0; gbc.gridy = y; gbc.gridwidth = 2;
+        gbc.gridx = 0; gbc.gridy = y; gbc.gridwidth = 2; gbc.weightx = 0;
         errorLabel = new JLabel(" ", SwingConstants.CENTER);
         errorLabel.setForeground(Color.RED);
-        errorLabel.setFont(new Font("SansSerif", Font.PLAIN, 12));
         panel.add(errorLabel, gbc);
         y++;
 
         // Buttons
         gbc.gridy = y; gbc.gridwidth = 1;
-        gbc.gridx = 0;
+        gbc.gridx = 0; gbc.weightx = 1.0;
         JButton registerButton = new JButton("Register");
         registerButton.addActionListener(e -> doRegister());
         panel.add(registerButton, gbc);
 
-        gbc.gridx = 1;
+        gbc.gridx = 1; gbc.weightx = 1.0;
         JButton cancelButton = new JButton("Cancel");
         cancelButton.addActionListener(e -> dispose());
         panel.add(cancelButton, gbc);
 
         // Toggle player/admin fields
-        playerRadio.addActionListener(e -> { playerFields.setVisible(true); adminFields.setVisible(false); pack(); setSize(420, 520); });
-        adminRadio.addActionListener(e -> { playerFields.setVisible(false); adminFields.setVisible(true); pack(); setSize(420, 520); });
+        playerRadio.addActionListener(e -> {
+            playerFields.setVisible(true);
+            adminFields.setVisible(false);
+            pack(); setSize(440, 540);
+        });
+        adminRadio.addActionListener(e -> {
+            playerFields.setVisible(false);
+            adminFields.setVisible(true);
+            pack(); setSize(440, 540);
+        });
 
         add(panel);
     }
@@ -178,7 +189,8 @@ public class RegisterDialog extends JDialog {
             errorLabel.setText(result);
         } else {
             registered = true;
-            JOptionPane.showMessageDialog(this, "Account registered successfully!\nYou can now log in with ID: " + id,
+            JOptionPane.showMessageDialog(this,
+                "Account registered successfully!\nYou can now log in with ID: " + id,
                 "Registration Complete", JOptionPane.INFORMATION_MESSAGE);
             dispose();
         }

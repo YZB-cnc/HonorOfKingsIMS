@@ -8,11 +8,12 @@ import java.awt.*;
 /**
  * Profile/Settings dialog for logged-in users.
  * Allows changing username, password, and deleting own account.
+ * All fonts inherit from global UIManager defaults (DPI-aware).
  */
 public class ProfileDialog extends JDialog {
 
     private final AuthenticationService authService;
-    private final Runnable onAccountChanged;  // called after delete to force logout
+    private final Runnable onAccountChanged;
 
     private JTextField newNameField;
     private JPasswordField oldPassField, newPassField, confirmPassField;
@@ -24,7 +25,7 @@ public class ProfileDialog extends JDialog {
         this.authService = authService;
         this.onAccountChanged = onAccountChanged;
 
-        setSize(440, 420);
+        setSize(460, 440);
         setLocationRelativeTo(parent);
         setResizable(false);
 
@@ -42,23 +43,26 @@ public class ProfileDialog extends JDialog {
 
     private JPanel createUsernamePanel() {
         JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(6, 5, 6, 5);
+        gbc.insets = new Insets(8, 5, 8, 5);
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
-        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
+        // Current name — derive from UIManager font
+        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2; gbc.weightx = 0;
         JLabel currentLabel = new JLabel("Current: " + authService.getCurrentUser().getName());
-        currentLabel.setFont(new Font("SansSerif", Font.ITALIC, 13));
+        Font baseFont = UIManager.getFont("Label.font");
+        currentLabel.setFont(baseFont.deriveFont(Font.ITALIC, baseFont.getSize()));
         panel.add(currentLabel, gbc);
 
         gbc.gridy = 1; gbc.gridwidth = 1;
+        gbc.gridx = 0; gbc.weightx = 0;
         panel.add(new JLabel("New Name:"), gbc);
-        gbc.gridx = 1;
-        newNameField = new JTextField(15);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        newNameField = new JTextField(20);
         panel.add(newNameField, gbc);
 
-        gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 2;
+        gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 2; gbc.weightx = 0;
         JButton changeButton = new JButton("Change Username");
         changeButton.addActionListener(e -> {
             String result = authService.changeUsername(newNameField.getText().trim());
@@ -81,30 +85,30 @@ public class ProfileDialog extends JDialog {
 
     private JPanel createPasswordPanel() {
         JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(6, 5, 6, 5);
+        gbc.insets = new Insets(8, 5, 8, 5);
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
-        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 1;
+        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 1; gbc.weightx = 0;
         panel.add(new JLabel("Current Password:"), gbc);
-        gbc.gridx = 1;
-        oldPassField = new JPasswordField(15);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        oldPassField = new JPasswordField(20);
         panel.add(oldPassField, gbc);
 
-        gbc.gridx = 0; gbc.gridy = 1;
+        gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0;
         panel.add(new JLabel("New Password:"), gbc);
-        gbc.gridx = 1;
-        newPassField = new JPasswordField(15);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        newPassField = new JPasswordField(20);
         panel.add(newPassField, gbc);
 
-        gbc.gridx = 0; gbc.gridy = 2;
+        gbc.gridx = 0; gbc.gridy = 2; gbc.weightx = 0;
         panel.add(new JLabel("Confirm:"), gbc);
-        gbc.gridx = 1;
-        confirmPassField = new JPasswordField(15);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        confirmPassField = new JPasswordField(20);
         panel.add(confirmPassField, gbc);
 
-        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2;
+        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2; gbc.weightx = 0;
         errorLabel = new JLabel(" ", SwingConstants.CENTER);
         errorLabel.setForeground(Color.RED);
         panel.add(errorLabel, gbc);
@@ -139,14 +143,25 @@ public class ProfileDialog extends JDialog {
 
     private JPanel createDeletePanel() {
         JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
+
+        Font baseFont = UIManager.getFont("Label.font");
+
+        JLabel dangerHeader = new JLabel("Danger Zone", SwingConstants.CENTER);
+        dangerHeader.setFont(baseFont.deriveFont(Font.BOLD, baseFont.getSize() + 6f));
+        dangerHeader.setForeground(Color.RED);
+        panel.add(dangerHeader);
+
+        JPanel spacer = new JPanel();
+        spacer.setPreferredSize(new Dimension(10, 16));
+        panel.add(spacer);
 
         JLabel warning = new JLabel(
-            "<html><center><font color='red' size='4'><b>Danger Zone</b></font><br><br>"
-            + "Deleting your account is permanent.<br>"
+            "<html><center>Deleting your account is permanent.<br>"
             + "All your data will be lost.<br><br>"
             + "Are you sure you want to proceed?</center></html>",
             SwingConstants.CENTER);
+        warning.setFont(baseFont);
         panel.add(warning);
 
         JPanel buttonBar = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 20));

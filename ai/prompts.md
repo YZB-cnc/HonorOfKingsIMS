@@ -167,7 +167,7 @@ Accepted the fix. The user label now correctly displays the logged-in user's nam
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Implementation Agent
-Related Commit: [Pending Auth Feature Commit]
+Related Commit: 6c7c2d2
 
 ### My Prompt
 Expand the Account and Authentication System. Update models to support account registration, self-deletion, and username/password modification with persistent storage. Implement Super Admin privilege level with at least one mock Super Admin. Add UI: Register option from Login screen, Profile/Settings panel for logged-in users, and UserManagementPanel only visible to Super Admin (view/delete users, reset passwords). Do not modify Player/Team lookup, Hero data, or Leaderboard.
@@ -177,3 +177,18 @@ Implemented across 10 files (7 modified, 3 new). (1) Model layer: Added `passwor
 
 ### My Decision
 Accepted the full Account and Authentication expansion. All 28 Java files compile cleanly.
+
+## Prompt 13
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Implementation Agent
+Related Commit: [Pending Auth Bug Fix Commit]
+
+### My Prompt
+Three critical issues found in the auth implementation: (1) UserManagementPanel is incomplete — must display ALL registered users excluding the logged-in Super Admin, with columns for User ID, Username, Password (masked), and Role, plus functional Delete and Reset Password buttons. (2) Password/text fields in ProfileDialog and RegisterDialog collapse due to missing initial width — must explicitly use column-width constructors like new JPasswordField(20). (3) New auth panels have inconsistent font sizes that don't respect the global UIManager DPI scaling — remove hardcoded small fonts and rely on UIManager defaults.
+
+### AI Response Summary
+Fixed all three issues across 3 files. (1) UserManagementPanel rework: Added "Password" column showing masked "••••••••" for non-empty passwords and "(none)" for empty ones. Table now excludes the currently logged-in Super Admin (checked via `p.getId().equals(self.getId())` in refreshUserTable). Columns: ID (60px), Name (130px), Type (60px), Role/Level (120px), Password (100px). Removed all hardcoded `setFont(new Font("SansSerif", ...))` calls; header now derives from `UIManager.getFont("Label.font").deriveFont(Font.BOLD, baseSize + 4f)`. Table and header fonts inherit from global UIManager defaults. Password reset dialog field increased to 20 columns. (2) Field width fix: All JPasswordField and JTextField in RegisterDialog and ProfileDialog changed from 15 to 20 columns. Added `weightx = 1.0` to all field GridBagConstraints to ensure fields expand to fill available horizontal space (previously fields had no weightx, causing GridBagLayout to collapse them to minimum width despite column count). Dialogs slightly widened (RegisterDialog 440px, ProfileDialog 460px). (3) Font consistency: Removed ALL hardcoded `new Font("SansSerif", ..., N)` calls from all three files. Title headers now use `UIManager.getFont("Label.font").deriveFont(Font.BOLD, baseSize + 4f)` for scalable emphasis. Delete panel "Danger Zone" header uses UIManager-derived font with RED color. Removed HTML `<font size='4'>` tags from delete warning (replaced with derived font). Table fonts, button fonts, label fonts all inherit from globally-scaled UIManager defaults — the iteration-based FontUIResource scaling in Main.java now covers every component.
+
+### My Decision
+Accepted all three fixes. Compiles cleanly — all auth panels now respect global DPI font scaling and display correctly.

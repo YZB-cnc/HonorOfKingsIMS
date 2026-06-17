@@ -11,12 +11,13 @@ import java.util.List;
 /**
  * Super Admin panel for viewing all users, deleting users, and resetting passwords.
  * Only accessible when logged in as a Super Admin (AdminLevel.SUPER_ADMIN).
+ * Excludes the currently logged-in Super Admin from the table.
  */
 public class UserManagementPanel extends JPanel {
 
     private final AuthenticationService authService;
     private final GameDataManager dataManager;
-    private final Runnable onDataChanged;  // callback to refresh other views
+    private final Runnable onDataChanged;
 
     private JTable userTable;
     private DefaultTableModel tableModel;
@@ -31,26 +32,26 @@ public class UserManagementPanel extends JPanel {
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
-        // Header
+        // Header — derive from global UIManager font (respects DPI scaling)
         JLabel header = new JLabel("User Management — Super Admin", SwingConstants.CENTER);
-        header.setFont(new Font("SansSerif", Font.BOLD, 16));
+        Font baseFont = UIManager.getFont("Label.font");
+        header.setFont(baseFont.deriveFont(Font.BOLD, baseFont.getSize() + 4f));
         header.setForeground(new Color(30, 60, 120));
         add(header, BorderLayout.NORTH);
 
-        // Table
-        String[] columns = {"ID", "Name", "Type", "Role / Level"};
+        // Table: ID, Name, Type, Role/Level, Password (masked)
+        String[] columns = {"ID", "Name", "Type", "Role / Level", "Password"};
         tableModel = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int col) { return false; }
         };
         userTable = new JTable(tableModel);
-        userTable.setFont(new Font("SansSerif", Font.PLAIN, 13));
         userTable.setRowHeight(24);
-        userTable.getTableHeader().setFont(new Font("SansSerif", Font.BOLD, 13));
-        userTable.getColumnModel().getColumn(0).setPreferredWidth(70);
-        userTable.getColumnModel().getColumn(1).setPreferredWidth(150);
-        userTable.getColumnModel().getColumn(2).setPreferredWidth(70);
-        userTable.getColumnModel().getColumn(3).setPreferredWidth(130);
+        userTable.getColumnModel().getColumn(0).setPreferredWidth(60);
+        userTable.getColumnModel().getColumn(1).setPreferredWidth(130);
+        userTable.getColumnModel().getColumn(2).setPreferredWidth(60);
+        userTable.getColumnModel().getColumn(3).setPreferredWidth(120);
+        userTable.getColumnModel().getColumn(4).setPreferredWidth(100);
 
         JScrollPane scroll = new JScrollPane(userTable);
         add(scroll, BorderLayout.CENTER);
@@ -78,13 +79,17 @@ public class UserManagementPanel extends JPanel {
     }
 
     // ========================================================================
-    //  Table Refresh
+    //  Table Refresh (excludes current Super Admin)
     // ========================================================================
 
     public void refreshUserTable() {
         tableModel.setRowCount(0);
+        Person self = authService.getCurrentUser();
         List<Person> users = authService.getAllUsers();
         for (Person p : users) {
+            // Exclude the currently logged-in Super Admin
+            if (self != null && p.getId().equals(self.getId())) continue;
+
             String type, roleLevel;
             if (p instanceof Admin) {
                 type = "Admin";
@@ -96,7 +101,10 @@ public class UserManagementPanel extends JPanel {
                 type = "?";
                 roleLevel = "?";
             }
-            tableModel.addRow(new Object[]{p.getId(), p.getName(), type, roleLevel});
+            // Show masked password — actual reset is done via button
+            String maskedPw = p.getPassword() != null && !p.getPassword().isEmpty()
+                ? "••••••••" : "(none)";
+            tableModel.addRow(new Object[]{p.getId(), p.getName(), type, roleLevel, maskedPw});
         }
     }
 
@@ -143,7 +151,7 @@ public class UserManagementPanel extends JPanel {
 
         JPanel inputPanel = new JPanel(new GridLayout(2, 1, 4, 4));
         inputPanel.add(new JLabel("New password for " + targetName + " (ID: " + targetId + "):"));
-        JPasswordField pwField = new JPasswordField(15);
+        JPasswordField pwField = new JPasswordField(20);
         inputPanel.add(pwField);
 
         int ok = JOptionPane.showConfirmDialog(this, inputPanel,
@@ -156,6 +164,7 @@ public class UserManagementPanel extends JPanel {
             JOptionPane.showMessageDialog(this, result, "Error", JOptionPane.ERROR_MESSAGE);
         } else {
             JOptionPane.showMessageDialog(this, "Password reset for \"" + targetName + "\".");
+            refreshUserTable();
         }
     }
 }
