@@ -47,7 +47,7 @@ Accepted and integrated into the project. All 4 service classes + 17 model class
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Implementation Agent
-Related Commit: [Pending GUI Commit]
+Related Commit: fb227a9
 
 ### My Prompt
 Implement the Swing GUI (Extra Credit 10.3) and the application entry point. Create Java Swing UI classes in src/ui/: MainFrame (top-level JFrame with CardLayout), LoginPanel (login form using AuthenticationService), DashboardPanel (tabbed interface with Player Lookup, Team Overview, Hero Browser, and Leaderboard tabs using SearchService). Create src/Main.java with the main() method to initialize FileStorageService, load data, instantiate services, and launch MainFrame on the EDT. The Main class should also generate demo data (8 players, 6 heroes, 5 equipment items, 3 teams, 4 match records, 2 admins) when no CSV files are found on first launch.
@@ -57,3 +57,18 @@ Created 4 Java source files (MainFrame.java, LoginPanel.java, DashboardPanel.jav
 
 ### My Decision
 Accepted and integrated into the project. All 25 Java source files (17 model + 4 service + 3 UI + 1 Main) compile successfully on Java 8.
+
+## Prompt 5
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Testing/Reviewer Agent
+Related Commit: [Pending Fix Commit]
+
+### My Prompt
+I tried to compile the project on my Windows terminal using `javac -d bin -sourcepath src src/Main.java`, but encountered several encoding errors like `Error: unmappable character for encoding GBK`. The code contains UTF-8 characters (arrows, em-dashes) in comments that the default Windows GBK compiler cannot handle. Help me fix this.
+
+### AI Response Summary
+Diagnosed the issue as a charset mismatch between the source files (UTF-8) and the Windows javac default encoding (GBK / code page 936). The source comments use special Unicode characters — em dashes (—) in class-level Javadoc (e.g., `Immutable after construction — once a match is recorded...`), arrows (→) in method documentation (e.g., `e.g., "P" → "P001"`), and other non-ASCII punctuation — which have no valid GBK mapping. The fix requires no source code changes. The solution is to add the `-encoding UTF-8` flag to the javac command: `javac -encoding UTF-8 -d bin -sourcepath src src/Main.java`. This explicitly tells javac to interpret all source files as UTF-8 regardless of the system's default charset. This is the recommended approach for cross-platform Java projects with UTF-8 source; an alternative would be to set the `JAVA_TOOL_OPTIONS` environment variable to `-Dfile.encoding=UTF-8`, but the explicit flag is more reliable for build scripts. Verified that the project compiles cleanly with this flag — all 25 source files produce valid .class output.
+
+### My Decision
+Accepted the diagnosis and solution. Will use `javac -encoding UTF-8 ...` for all future compilations on Windows.

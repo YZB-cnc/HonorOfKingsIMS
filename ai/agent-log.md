@@ -80,4 +80,27 @@ Related commits:
 
 Related commits:
 - 0d147ca [Feat] implement Service Layer: FileStorageService, GameDataManager, SearchService, AuthenticationService
-- [Pending GUI Commit] [Feat] implement Swing GUI, Main entry point, and demo data generation
+- fb227a9 [Feat] implement Swing GUI, Main entry point, and demo data generation
+
+## Testing/Reviewer Agent
+Main contribution:
+Diagnosed a compilation failure on Windows caused by a character-encoding mismatch between source files and the javac compiler. The project's Java source files are authored in UTF-8 and contain special Unicode characters in comments: em dashes (—) in Javadoc summaries (e.g., `MatchRecord.java:9: Immutable after construction — once a match is recorded...`), arrows (→) in method documentation (e.g., `GameDataManager.java:40: e.g., "P" → "P001"`), and other non-ASCII punctuation. On Windows, the default javac charset is the system's active code page — typically GBK (CP936) on Chinese-localized Windows — which cannot map these UTF-8 characters, producing `Error: unmappable character for encoding GBK` at 9 locations across 5 files (Equipment.java, Hero.java, MatchRecord.java, Player.java, Team.java).
+
+Root cause: The `javac` command `javac -d bin -sourcepath src src/Main.java` omitted the `-encoding` flag, so the compiler fell back to the platform default (GBK). The source files are saved as UTF-8 without BOM, so the compiler cannot auto-detect the encoding.
+
+Solution: Add `-encoding UTF-8` to the compilation command. No source code modification is required — the special characters are valid and intentional for readability. The corrected command is:
+```
+javac -encoding UTF-8 -d bin -sourcepath src src/Main.java
+```
+Verified that all 25 source files compile cleanly with this flag. An alternative long-term fix would be to set the `JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8` environment variable, but the explicit flag is preferred for build reproducibility.
+
+Recommendations for future development:
+1. Always include `-encoding UTF-8` in javac commands or build scripts when working on Windows
+2. Consider adding a simple `compile.bat` / `Makefile` / `build.gradle` with the encoding flag baked in
+3. For IDE users (IntelliJ/Eclipse), set project encoding to UTF-8 in the IDE settings — IDEs typically default to UTF-8 and won't encounter this issue
+
+Human decision:
+I reviewed and accepted the code/design.
+
+Related commits:
+- [Pending Fix Commit] [Docs] document Windows GBK encoding issue and -encoding UTF-8 compiler flag
