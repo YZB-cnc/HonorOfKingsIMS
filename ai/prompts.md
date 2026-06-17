@@ -32,7 +32,7 @@ Accepted and integrated into the project. All 17 files compile successfully on J
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Implementation Agent
-Related Commit: [Pending Service Commit]
+Related Commit: 0d147ca
 
 ### My Prompt
 Implement the Service Layer to handle business logic and Data Persistence. Create FileStorageService.java (robust CSV File I/O to save/load all datasets, handle IOExceptions gracefully), GameDataManager.java (central repository using HashMaps for fast ID lookup), SearchService.java (search players by ID/name, view team overviews, get hero details), AuthenticationService.java (basic login logic for Admin and Player roles). No Swing GUI or Main class yet.
@@ -42,3 +42,18 @@ Created 4 service classes in src/service/ that compile cleanly alongside the exi
 
 ### My Decision
 Accepted and integrated into the project. All 4 service classes + 17 model classes compile successfully on Java 8.
+
+## Prompt 4
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Implementation Agent
+Related Commit: [Pending GUI Commit]
+
+### My Prompt
+Implement the Swing GUI (Extra Credit 10.3) and the application entry point. Create Java Swing UI classes in src/ui/: MainFrame (top-level JFrame with CardLayout), LoginPanel (login form using AuthenticationService), DashboardPanel (tabbed interface with Player Lookup, Team Overview, Hero Browser, and Leaderboard tabs using SearchService). Create src/Main.java with the main() method to initialize FileStorageService, load data, instantiate services, and launch MainFrame on the EDT. The Main class should also generate demo data (8 players, 6 heroes, 5 equipment items, 3 teams, 4 match records, 2 admins) when no CSV files are found on first launch.
+
+### AI Response Summary
+Created 4 Java source files (MainFrame.java, LoginPanel.java, DashboardPanel.java, Main.java) that compile cleanly alongside the existing 21 model+service files. (1) MainFrame — JFrame with CardLayout switching between LoginPanel and DashboardPanel; window title updates with current user role; WindowListener triggers FileStorageService.saveAll() on close with a JOptionPane confirmation if save fails; passes service references to child panels via constructor injection; CardLayout keys: "login" and "dashboard". (2) LoginPanel — GridBagLayout form with styled title, ID field (JTextField), password field (JPasswordField), error label, and login button with hover cursor; password hint displayed below the button (default passwords: player123 / admin123); Enter key on ID field focuses password, Enter on password triggers login; calls authService.login() and fires onLoginSuccess callback; clearFields() resets inputs after logout. (3) DashboardPanel — JTabbedPane with 4 tabs: Player Lookup (search field + JTable with ID/Name/Rank/W-L/WinRate/Team columns + detail pane showing stats, hero pool, and last 10 matches), Team Overview (search field + formatted text area with roster tables including player ranks and win rates), Hero Browser (search field + JTable with ID/Name/Role/CombatPower/Equipment columns + detail pane showing base stats and recommended equipment with prices), Leaderboard (ranked JTable sorted by tier descending then win rate descending, with #/ID/Name/Rank/WinRate/Games/Team columns). Top bar shows logged-in user info, data summary, and logout button. refreshAll() reloads all tabs from GameDataManager. (4) Main.java — entry point with main(): creates GameDataManager + FileStorageService, loads CSV data if files exist, otherwise generates rich demo dataset and saves it; creates AuthenticationService + SearchService; launches MainFrame on EDT with UIManager.setLookAndFeel for native appearance. Demo data: 5 equipment items (Infinity Blade, Guardian Armor, Arcane Staff, Swift Boots, Oracle Pendulum), 6 heroes (Li Bai, Diao Chan, Xiang Yu, Hou Yi, Cai Wenji, Guan Yu), 8 players across all ranks from Bronze to Master, 3 teams (Dragon Warriors, Mystic Legends, Phoenix Rising), 4 match records (3 decisive + 1 draw with MVP stars), 2 admins (1 super admin + 1 moderator with limited permissions).
+
+### My Decision
+Accepted and integrated into the project. All 25 Java source files (17 model + 4 service + 3 UI + 1 Main) compile successfully on Java 8.

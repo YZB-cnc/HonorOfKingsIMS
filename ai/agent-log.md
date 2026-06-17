@@ -41,7 +41,7 @@ I reviewed and accepted the code/design.
 
 Related commits:
 - 35fa965 [Feat] implement core model classes with encapsulation, collections, and toString overrides
-- [Pending Service Commit] [Feat] implement Service Layer: FileStorageService, GameDataManager, SearchService, AuthenticationService
+- 0d147ca [Feat] implement Service Layer: FileStorageService, GameDataManager, SearchService, AuthenticationService
 
 **Service Layer (4 classes):**
 - `FileStorageService.java` (~560 lines) — Two-pass CSV loading strategy. Pass 1: parses all 6 CSV files, creates entity objects with scalar fields, stores reference IDs in temporary maps (pendingPlayerTeamIds, pendingHeroEquipIds, etc.), registers entities in GameDataManager. Pass 2: resolves all object references in dependency order (Hero→Equipment, Player→Hero, Team↔Player bidirectional via Team.addPlayer, MatchRecord constructed last due to immutability). Save path configurable (defaults to "data/"). Graceful error handling: missing files → empty datasets, malformed rows → skipped with stderr warning, IOException → caught and logged. Post-load ID counter synchronization to prevent collision. Inner classes (MatchRow, PerfData) for holding parsed match data during loading.
@@ -55,3 +55,29 @@ Related commits:
 3. MatchRecord loaded last because it is immutable and requires fully resolved Team/Player objects at construction time
 4. FileStorageService does NOT use model fromCsvRow() for loading — does its own CSV parsing to extract reference IDs for the two-pass resolution
 5. StatisticsService from the original architecture was deferred — SearchService handles query logic; StatisticsService can be added later for advanced analytics
+
+**GUI Layer — Swing (Extra Credit 10.3):**
+- `MainFrame.java` (~120 lines) — Top-level JFrame (960×680, min 800×550) with CardLayout switching between LoginPanel ("login") and DashboardPanel ("dashboard"). Constructor receives all 4 services via dependency injection. WindowListener triggers save on close with JOptionPane error dialog on failure. Title bar dynamically updates to show current user role after login. Logout method switches back to login card and resets fields.
+- `LoginPanel.java` (~130 lines) — GridBagLayout form on neutral background (#F0F2F5). Styled title "Honor of Kings IMS" in dark blue (26pt bold). ID field + JPasswordField with compound borders and padding. Red error label for failed attempts. "Login" button styled white-on-blue with hover cursor. Password hint (player123 / admin123) in italic gray. Enter-key navigation: ID field → password field → login attempt.
+- `DashboardPanel.java` (~400 lines) — JTabbedPane with 4 functional tabs:
+  - **Player Lookup**: Search bar + JTable (ID, Name, Rank, W/L, WinRate, Team) + JSplitPane with detail area showing full player profile: rank tier, registration date, preferred role, W/L record, team affiliation, hero pool, and last 10 matches with MVP stars
+  - **Team Overview**: Search bar + formatted text area with team details (name, creation date, record, roster table with player ranks and win rates)
+  - **Hero Browser**: Search bar + JTable (ID, Name, Role, CombatPower, Equipment count) + detail pane with formatted base stats (HP|ATK|DEF / AP|ASPD|SPD) and recommended equipment with prices and stat bonuses
+  - **Leaderboard**: Ranked JTable sorted by tier descending → win rate descending, with #, ID, Name, Rank, WinRate, Games, Team columns; manual refresh button
+  - Top bar: Dark blue (#1E3C78) with white text, showing current user name + role (left), data summary (center), red Logout button (right)
+  - All tables use non-editable DefaultTableModel with selection listeners; detail panes scroll to top on selection
+
+**Application Entry Point:**
+- `Main.java` (~170 lines) — main() initializes GameDataManager → FileStorageService. If data/*.csv files exist, calls loadAll(); otherwise generates rich 30-object demo dataset (5 equip + 6 heroes + 8 players across all 7 ranks + 3 teams + 4 matches including 1 draw + 2 admins), saves to CSV, and prints summary. Creates AuthenticationService + SearchService. Launches MainFrame on EDT with UIManager.setLookAndFeel for native OS appearance. Catches IOException gracefully with fallback to in-memory demo data.
+
+**Key design decisions:**
+1. Constructor injection for all service dependencies — no static singletons, panels receive what they need
+2. Runnable callbacks (onLoginSuccess, onLogout) for inter-panel communication — LoginPanel and DashboardPanel don't reference MainFrame directly
+3. CardLayout for login/dashboard switching — clean separation, only one panel active at a time
+4. All JTables use non-editable models with selection-based detail loading — clean MVC pattern
+5. Data persistence on window close with user confirmation on failure — prevents accidental data loss
+6. Native LookAndFeel via UIManager.getSystemLookAndFeelClassName() — integrates with Windows/macOS/Linux
+
+Related commits:
+- 0d147ca [Feat] implement Service Layer: FileStorageService, GameDataManager, SearchService, AuthenticationService
+- [Pending GUI Commit] [Feat] implement Swing GUI, Main entry point, and demo data generation
