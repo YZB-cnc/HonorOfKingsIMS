@@ -41,3 +41,17 @@ I reviewed and accepted the code/design.
 
 Related commits:
 - 35fa965 [Feat] implement core model classes with encapsulation, collections, and toString overrides
+- [Pending Service Commit] [Feat] implement Service Layer: FileStorageService, GameDataManager, SearchService, AuthenticationService
+
+**Service Layer (4 classes):**
+- `FileStorageService.java` (~560 lines) — Two-pass CSV loading strategy. Pass 1: parses all 6 CSV files, creates entity objects with scalar fields, stores reference IDs in temporary maps (pendingPlayerTeamIds, pendingHeroEquipIds, etc.), registers entities in GameDataManager. Pass 2: resolves all object references in dependency order (Hero→Equipment, Player→Hero, Team↔Player bidirectional via Team.addPlayer, MatchRecord constructed last due to immutability). Save path configurable (defaults to "data/"). Graceful error handling: missing files → empty datasets, malformed rows → skipped with stderr warning, IOException → caught and logged. Post-load ID counter synchronization to prevent collision. Inner classes (MatchRow, PerfData) for holding parsed match data during loading.
+- `GameDataManager.java` (~220 lines) — Central registry with HashMap+ArrayList dual storage for all 6 entity types. Full CRUD with referential integrity: Team removal releases players as free agents, Player removal detaches from team. generateId(prefix) produces auto-incrementing IDs (e.g., "P001"). setNextIdCounter() for post-load sync. getDataSummary() for debugging.
+- `SearchService.java` (~210 lines) — Wraps GameDataManager, delegates keyword matching to entity.matchesKeyword(). findById and searchByKeyword for players/heroes/equipment/teams. Rich formatted output: getHeroDetails() lists stats and recommended equipment with prices, getTeamOverview() shows full roster with ranks/roles/win rates. Match history queries: getPlayerMatchHistory() and getTeamMatchHistory().
+- `AuthenticationService.java` (~100 lines) — Default-password system: players use "player123", admins use "admin123". login() searches both registries. Session management via currentUser. Permission enforcement: requirePermission(AdminPermission) returns null on success or descriptive error string on failure.
+
+**Key design decisions:**
+1. Two-pass CSV loading avoids modifying model classes — temporary Maps in FileStorageService hold reference IDs during load, resolution happens after all entities are registered
+2. Bidirectional Team↔Player resolved from Team side (Team.addPlayer sets both sides), with fallback for orphaned Player→Team references
+3. MatchRecord loaded last because it is immutable and requires fully resolved Team/Player objects at construction time
+4. FileStorageService does NOT use model fromCsvRow() for loading — does its own CSV parsing to extract reference IDs for the two-pass resolution
+5. StatisticsService from the original architecture was deferred — SearchService handles query logic; StatisticsService can be added later for advanced analytics

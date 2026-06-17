@@ -27,3 +27,18 @@ Created 17 Java source files in src/model/ that compile cleanly on Java 8. The i
 
 ### My Decision
 Accepted and integrated into the project. All 17 files compile successfully on Java 8 (OpenJDK 1.8.0_292).
+
+## Prompt 3
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Implementation Agent
+Related Commit: [Pending Service Commit]
+
+### My Prompt
+Implement the Service Layer to handle business logic and Data Persistence. Create FileStorageService.java (robust CSV File I/O to save/load all datasets, handle IOExceptions gracefully), GameDataManager.java (central repository using HashMaps for fast ID lookup), SearchService.java (search players by ID/name, view team overviews, get hero details), AuthenticationService.java (basic login logic for Admin and Player roles). No Swing GUI or Main class yet.
+
+### AI Response Summary
+Created 4 service classes in src/service/ that compile cleanly alongside the existing 17 model classes. (1) FileStorageService — implements a two-pass CSV loading strategy: Pass 1 parses all CSV files and creates entity objects with scalar fields, storing reference IDs in temporary maps; Pass 2 resolves all object references (hero→equipment, player→hero, team↔player bidirectional, match records constructed last due to immutability). Uses ";" as field delimiter, "|" as list delimiter, and "," as sub-record delimiter. Gracefully handles missing files (empty data sets), malformed rows (skipped with stderr warning), and IOExceptions (caught and logged). Save path configurable via constructor, defaults to "data/". After loading, updates the GameDataManager ID counter to avoid collisions with future entities. (2) GameDataManager — dual storage with HashMap<String, T> for O(1) ID lookup and ArrayList<T> for ordered iteration. Full CRUD for all 6 entity types: add/getAll/getById/remove with count accessors. Team removal releases all players as free agents. Player removal detaches from team. ID generation via generateId(prefix) with auto-incrementing numeric suffix. setNextIdCounter() supports post-load counter synchronization. clearAll() and isEmpty() for lifecycle management. getDataSummary() for debugging. (3) SearchService — wraps GameDataManager, delegates to each entity's matchesKeyword() for case-insensitive search. Provides findById and searchByKeyword for players, heroes, equipment, and teams. Rich formatted output methods: getHeroDetails() (stats + recommended equipment with prices), getTeamOverview() (roster with ranks, roles, win rates). History queries: getPlayerMatchHistory() (all matches involving a player) and getTeamMatchHistory(). (4) AuthenticationService — simple default-password system: players use "player123", admins use "admin123". login() looks up ID in both players and admins registries. Session state via currentUser field. Permission checks: isAdmin(), isPlayer(), hasPermission(AdminPermission), requirePermission() returning null on success or an error message string. logout() clears session.
+
+### My Decision
+Accepted and integrated into the project. All 4 service classes + 17 model classes compile successfully on Java 8.
