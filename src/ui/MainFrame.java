@@ -67,12 +67,17 @@ public class MainFrame extends JFrame {
     /** Switch to dashboard after successful login. */
     private void onLoginSuccess() {
         cardLayout.show(mainPanel, "dashboard");
+        // Super Admin gets a 5th tab for managing login accounts
+        if (authService.isSuperAdmin()) {
+            dashboardPanel.addAccountManagementTab();
+        }
         dashboardPanel.refreshAll();
         setTitle("Honor of Kings IMS - " + authService.getCurrentRoleDisplay());
     }
 
     /** Switch back to login after logout. */
     private void onLogout() {
+        dashboardPanel.removeAccountManagementTab();
         authService.logout();
         cardLayout.show(mainPanel, "login");
         loginPanel.clearFields();

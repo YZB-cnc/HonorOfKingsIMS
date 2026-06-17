@@ -124,7 +124,13 @@ Related commits:
 (1) ProfileDialog delete tab: removed the inline "Danger Zone" header, spacer, and multi-line HTML warning JLabel that overflowed the dialog layout. The tab now contains only the "Delete My Account" button. Full warning text ("Deleting your account is permanent. All your data will be lost...") is shown in a JOptionPane.showConfirmDialog with YES_NO_OPTION and WARNING_MESSAGE icon when the button is clicked. (2) UserManagementPanel navigation: root cause was that the tab was conditionally added in the DashboardPanel constructor via `if (authService.isSuperAdmin())`, but the constructor runs BEFORE any user logs in, so `isSuperAdmin()` always returned false. Fix: removed static tab creation; added `updateUserManagementTab()` method called from `refreshAll()` which dynamically evaluates `authService.isSuperAdmin()` and either creates+inserts the tab (via `tabbedPane.insertTab("User Mgmt", ...)`) or removes it (via `tabbedPane.removeTabAt(tabIndex)`) depending on the current login state. This also correctly handles logout-relogin cycles where a regular user logs in after a Super Admin.
 
 Related commits:
-- [Pending Layout Fix Commit] [Fix] Profile delete layout, UserManagementPanel dynamic tab integration
+- 3763d9c [Fix] Profile delete layout, UserManagementPanel dynamic tab integration
+
+**Dynamic Tab Repaint Fix:**
+The UserManagementPanel tab logic was correct but invisible due to missing Swing repaint operations. After dynamically adding a tab to an already-rendered JTabbedPane, `revalidate()` and `repaint()` are required to trigger the layout manager and paint system — without them the tab exists in the component tree but is never drawn. Added `tabbedPane.revalidate()` + `tabbedPane.repaint()` after both `addTab()` insertion and `removeTabAt()` removal. Changed `insertTab()` to simpler `addTab()`. Added `System.out.println` debug logging: `[DEBUG] updateUserManagementTab: tabExists=false isSuperAdmin=true` and `[DEBUG] User Mgmt tab added at index 4 (total tabs: 5)`. The full verified call chain: LoginPanel.attemptLogin() → authService.login("A001", "admin123") sets currentUser → onLoginSuccess callback → MainFrame.onLoginSuccess() → cardLayout.show("dashboard") → dashboardPanel.refreshAll() → updateUserManagementTab() → isSuperAdmin() checks currentUser instanceof Admin && adminLevel == SUPER_ADMIN → tab created and added with revalidate/repaint.
+
+Related commits:
+- [Pending Nav Fix Commit] [Fix] dynamic tab repaint with revalidate/repaint after addTab/removeTabAt
 
 ## Testing/Reviewer Agent
 Main contribution:

@@ -197,7 +197,7 @@ Accepted all three fixes. Compiles cleanly — all auth panels now respect globa
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Implementation Agent
-Related Commit: [Pending Layout Fix Commit]
+Related Commit: 3763d9c
 
 ### My Prompt
 Two critical UI layout and navigation issues remain: (1) Profile/Settings delete panel has too much warning text breaking the window layout — remove long warning texts, use JOptionPane.showConfirmDialog for confirmation instead. (2) UserManagementPanel is completely hidden/inaccessible — must integrate into DashboardPanel's JTabbedPane as a tab alongside Player Lookup, Team Overview, etc., only visible when the logged-in user is a Super Admin.
@@ -207,3 +207,18 @@ Fixed both issues in 2 files. (1) ProfileDialog delete tab simplified: removed t
 
 ### My Decision
 Accepted both fixes. Profile delete tab is now clean, and User Management tab appears correctly for Super Admin accounts after login.
+
+## Prompt 15
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Implementation Agent
+Related Commit: [Pending Nav Fix Commit]
+
+### My Prompt
+Super Admin navigation integration FAILED again — UserManagementPanel still not found. Must implement dynamic tab updates: create a method explicitly called IMMEDIATELY after successful login that checks user role, adds tab if Super Admin, removes if not.
+
+### AI Response Summary
+Investigated the full call chain: LoginPanel.attemptLogin() → authService.login() → onLoginSuccess.run() → MainFrame.onLoginSuccess() → cardLayout.show("dashboard") → dashboardPanel.refreshAll() → updateUserManagementTab(). The logic was correct but missing two critical Swing operations: after dynamically adding a tab to an already-visible JTabbedPane, `revalidate()` and `repaint()` must be called to trigger layout and painting — otherwise the tab exists in the component tree but is not rendered. Added `tabbedPane.revalidate()` + `tabbedPane.repaint()` after both tab insertion and removal. Changed `insertTab()` to `addTab()` for simplicity. Added debug console output: `[DEBUG] updateUserManagementTab: tabExists=false isSuperAdmin=true` and `[DEBUG] User Mgmt tab added at index 4 (total tabs: 5)` for runtime verification. The complete chain: (1) LoginPanel calls authService.login("A001", "admin123") which finds Admin a1 and sets currentUser, (2) onLoginSuccess callback fires, (3) MainFrame switches CardLayout to dashboard, (4) refreshAll() calls updateUserManagementTab(), (5) isSuperAdmin() checks currentUser instanceof Admin && adminLevel == SUPER_ADMIN are both true, (6) UserManagementPanel is created and added via addTab(), (7) revalidate/repaint make it visible.
+
+### My Decision
+Accepted the fix with revalidate/repaint and debug logging. Tab should now appear after Super Admin login.

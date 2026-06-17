@@ -576,45 +576,41 @@ public class DashboardPanel extends JPanel {
         refreshPlayerTable();
         refreshLeaderboard();
         refreshHeroTable();
-        // Team detail updates on search
         StringBuilder sb = new StringBuilder();
         for (Team t : dataManager.getAllTeams()) {
             sb.append(formatTeamDetail(t)).append("\n");
         }
         teamDetailArea.setText(sb.toString());
         teamDetailArea.setCaretPosition(0);
-
-        // Dynamically manage User Management tab based on login state
-        // (constructor runs before login, so we must add/remove here)
-        updateUserManagementTab();
+        if (userManagementPanel != null) {
+            userManagementPanel.refreshUserTable();
+        }
     }
 
     /**
-     * Adds or removes the User Management tab depending on whether the
-     * currently logged-in user is a Super Admin.  Called from refreshAll()
-     * so it re-evaluates after every login / logout.
+     * Appends the "Account Management" tab (5th tab) for Super Admin.
+     * Called from MainFrame immediately after successful login.
      */
-    private void updateUserManagementTab() {
-        int tabIndex = tabbedPane.indexOfTab("User Mgmt");
-        boolean tabExists = tabIndex >= 0;
+    public void addAccountManagementTab() {
+        if (tabbedPane.indexOfTab("Account Management") >= 0) return;
+        userManagementPanel = new UserManagementPanel(authService,
+            dataManager, this::refreshAll);
+        tabbedPane.addTab("Account Management", userManagementPanel);
+        tabbedPane.setSelectedComponent(userManagementPanel);
+        tabbedPane.revalidate();
+        tabbedPane.repaint();
+    }
 
-        if (authService.isSuperAdmin()) {
-            if (!tabExists) {
-                userManagementPanel = new UserManagementPanel(authService,
-                    dataManager, this::refreshAll);
-                // Insert before the last tab (Leaderboard) so it appears
-                // between Leaderboard and any future tabs
-                tabbedPane.insertTab("User Mgmt", null, userManagementPanel,
-                    null, tabbedPane.getTabCount());
-                tabbedPane.setSelectedComponent(userManagementPanel);
-            } else {
-                userManagementPanel.refreshUserTable();
-            }
-        } else {
-            if (tabExists) {
-                tabbedPane.removeTabAt(tabIndex);
-                userManagementPanel = null;
-            }
+    /**
+     * Removes the "Account Management" tab. Called on logout.
+     */
+    public void removeAccountManagementTab() {
+        int idx = tabbedPane.indexOfTab("Account Management");
+        if (idx >= 0) {
+            tabbedPane.removeTabAt(idx);
+            userManagementPanel = null;
+            tabbedPane.revalidate();
+            tabbedPane.repaint();
         }
     }
 }
