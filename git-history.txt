@@ -1,0 +1,165 @@
+3f41c9b25fb2f5f6a40566c7a859f62200d1e1f3
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 22:06:40
+Subject: Final: complete Honor of Kings IMS with all features, docs, and test cases
+
+f426f89aa790910d22eb39a9df1e917229c49111
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 21:58:19
+Subject: [Human-Docs] rewrite reflection.md to answer the 10 required coursework questions and finalize docs
+
+fa1897e95d4399a6b5b4f9ad653a750c79a952ea
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 21:53:51
+Subject: [Docs] generate comprehensive test-cases.md with passing results based on real mock data
+
+fdf0e16fad1f8f22f2b0e9abe989b1a276c0ea48
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 21:46:36
+Subject: [Fix] implement intelligent hero data seeding to automatically expand legacy persistence files
+
+c71e49eaf0ff346d307271228cf32d2b91c0b3ff
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 21:40:37
+Subject: [Test] verify hero data expansion and discover persistence file caching issue preventing new mock data generation
+
+932e57b0233f62974cb6f5f4099254681b6b54fa
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 21:33:31
+Subject: [Fix] resolve Team JSplitPane layout and restore bidirectional mock data generation
+
+834969077e7551127598f7c1f5050351cce70195
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 21:21:06
+Subject: [Test] manually test Team CRUD; identify static layout truncation and missing roster management in edit dialogs
+
+12437ddfc41f81dff8ac48ad46fd523dcc70342f
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 21:16:45
+Subject: [AI-Implementation] overhaul Team UI and implement admin-only CRUD operations for Players and Teams
+
+979e92ed1a9e6056e72fea9ad36fb94505813ce6
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 21:09:30
+Subject: [Fix] correct UI lifecycle to dynamically append Account Management tab for Super Admin
+
+87141cb38c9127a9f2fdfa7457fbcccffca32357
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 20:55:34
+Subject: [Test] verify admin navigation integration; found User Management tab is still completely missing after login
+
+3763d9cb6fd387e4b0e8190ce3cc59b67ec0a8b0
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 20:53:29
+Subject: [Fix] clean up profile layout with confirm dialogs and integrate Super Admin tab in dashboard
+
+f71d3a68755707a2b91407457932df91585a72e7
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 20:45:29
+Subject: [Fix] resolve admin table display, text field width, and UI font consistency issues
+
+52c8e0649ed8ace834784c3a494ef8a09102737a
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 20:45:03
+Subject: [Test] test profile layout and admin nav; found text overflow and missing admin dashboard tab
+
+d20788828a3d84e6001da8e4214a32864d7505a6
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 20:35:55
+Subject: [Test] manually test auth system and discover missing admin table, text field sizing bugs, and font inconsistencies
+
+6c7c2d21a1042bb3cd493fcf142b69b374cb017b
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 20:35:10
+Subject: [AI-Implementation] implement initial user registration, account management, and Super Admin role
+
+0a36261c4702b6d1329b89cb30e82a376ca34af7
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 20:17:23
+Subject: [Test] manually review system and identify missing CRUD, auth features, and UI defects
+
+678b44f279d3754d4205f1c2fbf9fbe90a036bc3
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 20:03:47
+Subject: [AI-Review] debug and fix 'Logged in: Unknown' state management issue in UI
+
+f10c8a9aceaa99717565e1d5a0aef8026bfce5b5
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 19:18:47
+Subject: [Test] verify Java 25 UI rendering and discover 'Logged in: Unknown' state bug
+
+dc58e200e1c925a44890278b05e5c3054c91e821
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 19:16:28
+Subject: [Fix] implement dynamic font scaling and update documentation for high JDK execution
+
+ad225c3c3889c6095bc91c8981ee6cb70ec13130
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 18:47:45
+Subject: [Test] verify global font scaling and observe no changes to UI font size
+
+2708df1a7b7aab270c0729c3fc8874f0bb08e0d0
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 18:27:05
+Subject: [Test] test DPI scaling and find incomplete font updates on text fields and labels
+
+cccaa37a6f5bb1a72b794ee1b0cdda964f1a0578
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 18:12:12
+Subject: [Docs] generate final README.md with run instructions and mock credentials
+
+fb2ae586b17798c526b9ccb196bd8bea12aedd1f
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 18:07:26
+Subject: [Test] manually verify UI fixes and successful login using extracted credentials
+
+d97b776f1ed6027098cbde11a1278fa2ffaed70e
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 17:58:38
+Subject: [Fix] resolve Swing UI font scaling and button contrast issues
+
+b3d2dbbadb47355d821a0afa59ba7ff57b6cfb34
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 17:23:34
+Subject: [Fix] resolve compilation errors by explicitly using UTF-8 encoding flag
+
+3a81f135b41e07d4f9c118f6e2ceb8e06cfb3929
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 17:21:02
+Subject: [Test] attempt to compile project and discover GBK encoding conflict
+
+d66f35a0f3a0427e83a970cda3abf2feadcd713e
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 17:16:11
+Subject: [Docs] document Windows GBK encoding issue and -encoding UTF-8 compiler flag
+
+fb227a91b3c2c395ac802c0c7a009f5bdcca9fd0
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 16:04:09
+Subject: [AI-Implementation] implement Swing GUI and Main application entry
+
+0d147cad51ae9e439338faf70f1fd27947d82ff2
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 15:53:09
+Subject: [AI-Implementation] implement service layer and file I/O persistence
+
+21cceb503c58727aca08255b182e8859e86fc3f2
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 15:31:33
+Subject: [AI-Implementation] implement core OOP model classes with encapsulation and collections
+
+35fa965b02fc5bc94ba23b861739ee3993e03bf3
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 15:16:14
+Subject: [AI-Architect] finalize UML design and initialize AI documentation logs
+
+fb45eb5d95f13c711db440de9d8bd49510b70399
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 15:02:01
+Subject: [Docs] update plan.md to include Swing GUI and Data Persistence extra credits
+
+b78afade7b26755883ba00bbb6b116d6620e7cd4
+Author: Meng Sunfanyu <cncagn@vip.qq.com>
+Date: 2026-06-17 01:26:38
+Subject: [Human] create initial project structure and empty docs
+
