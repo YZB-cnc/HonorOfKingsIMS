@@ -284,22 +284,24 @@ public class FileStorageService {
         for (String line : lines) {
             try {
                 String[] parts = line.split(";", -1);
-                if (parts.length < 6) continue;
+                if (parts.length < 8) continue;
 
                 String id = parts[0];
                 String name = parts[1];
-                LocalDate creationDate = LocalDate.parse(parts[2]);
-                int totalWins = Integer.parseInt(parts[4]);
-                int totalLosses = Integer.parseInt(parts[5]);
+                String coach = parts[2];
+                String region = parts[3];
+                LocalDate creationDate = LocalDate.parse(parts[4]);
+                int totalWins = Integer.parseInt(parts[6]);
+                int totalLosses = Integer.parseInt(parts[7]);
 
-                Team team = new Team(id, name, creationDate);
+                Team team = new Team(id, name, coach, region, creationDate);
                 team.setTotalWins(totalWins);
                 team.setTotalLosses(totalLosses);
 
                 // Store player IDs for pass 2
                 List<String> playerIds = new ArrayList<>();
-                if (!parts[3].isEmpty()) {
-                    playerIds.addAll(Arrays.asList(parts[3].split("\\|")));
+                if (!parts[5].isEmpty()) {
+                    playerIds.addAll(Arrays.asList(parts[5].split("\\|")));
                 }
                 pendingTeamPlayerIds.put(id, playerIds);
 
@@ -560,7 +562,18 @@ public class FileStorageService {
      * Checks whether all expected data files exist.
      */
     public boolean dataFilesExist() {
-        return Files.exists(Paths.get(dataDir, PLAYERS_FILE));
+        // Require ALL data files to exist AND be non-empty;
+        // partial corruption (e.g. empty teams.csv) triggers regeneration.
+        String[] files = {PLAYERS_FILE, ADMINS_FILE, HEROES_FILE,
+                          EQUIPMENT_FILE, TEAMS_FILE, MATCHES_FILE};
+        for (String f : files) {
+            Path p = Paths.get(dataDir, f);
+            if (!Files.exists(p)) return false;
+            try {
+                if (Files.size(p) == 0) return false;
+            } catch (IOException e) { return false; }
+        }
+        return true;
     }
 
     // ========================================================================

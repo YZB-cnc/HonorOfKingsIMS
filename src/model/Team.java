@@ -11,6 +11,8 @@ import java.util.List;
 public class Team implements Identifiable, Persistable, Searchable {
     private String id;
     private String name;
+    private String coach;
+    private String region;
     private LocalDate creationDate;
     private List<Player> players;
     private int totalWins;
@@ -18,13 +20,20 @@ public class Team implements Identifiable, Persistable, Searchable {
 
     // --- Constructors ---
 
-    public Team(String id, String name, LocalDate creationDate) {
+    public Team(String id, String name, String coach, String region, LocalDate creationDate) {
         this.id = id;
         this.name = name;
+        this.coach = (coach != null) ? coach : "";
+        this.region = (region != null) ? region : "";
         this.creationDate = creationDate;
         this.players = new ArrayList<>();
         this.totalWins = 0;
         this.totalLosses = 0;
+    }
+
+    /** Backward-compatible constructor for minimal creation. */
+    public Team(String id, String name, LocalDate creationDate) {
+        this(id, name, "", "", creationDate);
     }
 
     // --- Getters ---
@@ -34,6 +43,10 @@ public class Team implements Identifiable, Persistable, Searchable {
 
     @Override
     public String getName() { return name; }
+
+    public String getCoach() { return coach; }
+
+    public String getRegion() { return region; }
 
     public LocalDate getCreationDate() { return creationDate; }
 
@@ -47,6 +60,8 @@ public class Team implements Identifiable, Persistable, Searchable {
 
     public void setId(String id) { this.id = id; }
     public void setName(String name) { this.name = name; }
+    public void setCoach(String coach) { this.coach = (coach != null) ? coach : ""; }
+    public void setRegion(String region) { this.region = (region != null) ? region : ""; }
     public void setCreationDate(LocalDate creationDate) { this.creationDate = creationDate; }
     public void setTotalWins(int totalWins) { this.totalWins = totalWins; }
     public void setTotalLosses(int totalLosses) { this.totalLosses = totalLosses; }
@@ -119,7 +134,7 @@ public class Team implements Identifiable, Persistable, Searchable {
         }
 
         return String.join(";",
-            id, name, creationDate.toString(),
+            id, name, coach, region, creationDate.toString(),
             playerIds.toString(),
             String.valueOf(totalWins),
             String.valueOf(totalLosses)
@@ -129,14 +144,16 @@ public class Team implements Identifiable, Persistable, Searchable {
     @Override
     public void fromCsvRow(String row) {
         String[] parts = row.split(";", -1);
-        if (parts.length < 6) return;
+        if (parts.length < 8) return;
 
         this.id = parts[0];
         this.name = parts[1];
-        this.creationDate = LocalDate.parse(parts[2]);
-        // parts[3] = playerIds — object resolution deferred to FileStorageService
-        this.totalWins = Integer.parseInt(parts[4]);
-        this.totalLosses = Integer.parseInt(parts[5]);
+        this.coach = parts[2];
+        this.region = parts[3];
+        this.creationDate = LocalDate.parse(parts[4]);
+        // parts[5] = playerIds — object resolution deferred to FileStorageService
+        this.totalWins = Integer.parseInt(parts[6]);
+        this.totalLosses = Integer.parseInt(parts[7]);
     }
 
     @Override

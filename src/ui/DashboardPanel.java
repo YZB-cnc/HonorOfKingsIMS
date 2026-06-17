@@ -387,15 +387,12 @@ public class DashboardPanel extends JPanel {
         JScrollPane leftScroll = new JScrollPane(teamListTable);
         leftScroll.setPreferredSize(new Dimension(300, 300));
 
-        // Right: team detail + member table
-        JPanel rightPanel = new JPanel(new BorderLayout(6, 6));
-
+        // Right: team info + member table in a VERTICAL split pane (draggable divider)
         teamDetailArea = new JTextArea();
         teamDetailArea.setFont(new Font("Monospaced", Font.PLAIN, 13));
         teamDetailArea.setEditable(false);
-        teamDetailArea.setBorder(new TitledBorder("Team Info"));
-        teamDetailArea.setPreferredSize(new Dimension(400, 100));
-        rightPanel.add(teamDetailArea, BorderLayout.NORTH);
+        JScrollPane infoScroll = new JScrollPane(teamDetailArea);
+        infoScroll.setBorder(new TitledBorder("Team Info"));
 
         String[] memberCols = {"ID", "Name", "Rank", "Win Rate", "Role"};
         teamMemberTableModel = new DefaultTableModel(memberCols, 0) {
@@ -405,9 +402,14 @@ public class DashboardPanel extends JPanel {
         teamMemberTable.setRowHeight(24);
         JScrollPane memberScroll = new JScrollPane(teamMemberTable);
         memberScroll.setBorder(new TitledBorder("Roster"));
-        rightPanel.add(memberScroll, BorderLayout.CENTER);
 
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, leftScroll, rightPanel);
+        JSplitPane rightSplit = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
+            infoScroll, memberScroll);
+        rightSplit.setResizeWeight(0.35);
+        rightSplit.setDividerLocation(200);
+
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
+            leftScroll, rightSplit);
         split.setResizeWeight(0.35);
         split.setDividerLocation(300);
         panel.add(split, BorderLayout.CENTER);
@@ -437,6 +439,8 @@ public class DashboardPanel extends JPanel {
         Team t = selectedTeam;
         StringBuilder sb = new StringBuilder();
         sb.append("Team: ").append(t.getName()).append("  [ID: ").append(t.getId()).append("]\n");
+        sb.append("Coach: ").append(t.getCoach().isEmpty() ? "(none)" : t.getCoach()).append("\n");
+        sb.append("Region: ").append(t.getRegion().isEmpty() ? "(none)" : t.getRegion()).append("\n");
         sb.append("Created: ").append(t.getCreationDate()).append("\n");
         sb.append("Record: ").append(t.getTotalWins()).append("W / ")
           .append(t.getTotalLosses()).append("L");
@@ -453,15 +457,41 @@ public class DashboardPanel extends JPanel {
         }
     }
 
-    // --- Team CRUD dialogs ---
+    // --- Team CRUD dialogs (full fields + roster management) ---
 
     private void addTeamDialog() {
-        JTextField idF = new JTextField(15), nameF = new JTextField(15);
-        JPanel p = new JPanel(new GridLayout(2, 2, 6, 6));
-        p.add(new JLabel("ID:")); p.add(idF);
-        p.add(new JLabel("Name:")); p.add(nameF);
+        JTextField idF = new JTextField(20), nameF = new JTextField(20);
+        JTextField coachF = new JTextField(20), regionF = new JTextField(20);
+        JTextField winsF = new JTextField("0", 5), lossesF = new JTextField("0", 5);
 
-        if (JOptionPane.showConfirmDialog(this, p, "Add Team",
+        JPanel form = new JPanel(new GridLayout(6, 2, 6, 6));
+        form.add(new JLabel("ID:"));       form.add(idF);
+        form.add(new JLabel("Name:"));     form.add(nameF);
+        form.add(new JLabel("Coach:"));    form.add(coachF);
+        form.add(new JLabel("Region:"));   form.add(regionF);
+        form.add(new JLabel("Wins:"));     form.add(winsF);
+        form.add(new JLabel("Losses:"));   form.add(lossesF);
+
+        // Roster picker — all players shown with checkboxes
+        List<Player> allPlayers = dataManager.getAllPlayers();
+        List<JCheckBox> checkBoxes = new ArrayList<>();
+        JPanel rosterPanel = new JPanel();
+        rosterPanel.setLayout(new BoxLayout(rosterPanel, BoxLayout.Y_AXIS));
+        JScrollPane rosterScroll = new JScrollPane(rosterPanel);
+        rosterScroll.setPreferredSize(new Dimension(350, 150));
+        rosterScroll.setBorder(new TitledBorder("Select Roster"));
+        for (Player pl : allPlayers) {
+            JCheckBox cb = new JCheckBox(pl.getId() + " - " + pl.getName()
+                + " [" + pl.getRank().getDisplayName() + "]");
+            checkBoxes.add(cb);
+            rosterPanel.add(cb);
+        }
+
+        JPanel mainPanel = new JPanel(new BorderLayout(8, 8));
+        mainPanel.add(form, BorderLayout.NORTH);
+        mainPanel.add(rosterScroll, BorderLayout.CENTER);
+
+        if (JOptionPane.showConfirmDialog(this, mainPanel, "Add Team",
                 JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
 
         String id = idF.getText().trim();
@@ -472,7 +502,19 @@ public class DashboardPanel extends JPanel {
         if (dataManager.getTeamById(id) != null) {
             JOptionPane.showMessageDialog(this, "Team ID already exists."); return;
         }
-        dataManager.addTeam(new Team(id, name, LocalDate.now()));
+
+        Team team = new Team(id, name, coachF.getText().trim(), regionF.getText().trim(),
+            LocalDate.now());
+        try { team.setTotalWins(Integer.parseInt(winsF.getText().trim())); } catch (NumberFormatException ignored) {}
+        try { team.setTotalLosses(Integer.parseInt(lossesF.getText().trim())); } catch (NumberFormatException ignored) {}
+        dataManager.addTeam(team);
+
+        // Apply roster selections: add checked players to the team
+        for (int i = 0; i < checkBoxes.size(); i++) {
+            if (checkBoxes.get(i).isSelected()) {
+                team.addPlayer(allPlayers.get(i));  // handles bidirectional update
+            }
+        }
         saveData(); refreshTeamList();
     }
 
@@ -481,21 +523,59 @@ public class DashboardPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "Select a team first."); return;
         }
         Team t = selectedTeam;
-        JTextField nameF = new JTextField(t.getName(), 15);
+        JTextField nameF = new JTextField(t.getName(), 20);
+        JTextField coachF = new JTextField(t.getCoach(), 20);
+        JTextField regionF = new JTextField(t.getRegion(), 20);
         JTextField winsF = new JTextField(String.valueOf(t.getTotalWins()), 5);
         JTextField lossesF = new JTextField(String.valueOf(t.getTotalLosses()), 5);
 
-        JPanel p = new JPanel(new GridLayout(3, 2, 6, 6));
-        p.add(new JLabel("Name:")); p.add(nameF);
-        p.add(new JLabel("Wins:")); p.add(winsF);
-        p.add(new JLabel("Losses:")); p.add(lossesF);
+        JPanel form = new JPanel(new GridLayout(5, 2, 6, 6));
+        form.add(new JLabel("Name:"));     form.add(nameF);
+        form.add(new JLabel("Coach:"));    form.add(coachF);
+        form.add(new JLabel("Region:"));   form.add(regionF);
+        form.add(new JLabel("Wins:"));     form.add(winsF);
+        form.add(new JLabel("Losses:"));   form.add(lossesF);
 
-        if (JOptionPane.showConfirmDialog(this, p, "Edit Team " + t.getId(),
+        // Roster picker — pre-check current team members
+        List<Player> allPlayers = dataManager.getAllPlayers();
+        List<JCheckBox> checkBoxes = new ArrayList<>();
+        JPanel rosterPanel = new JPanel();
+        rosterPanel.setLayout(new BoxLayout(rosterPanel, BoxLayout.Y_AXIS));
+        JScrollPane rosterScroll = new JScrollPane(rosterPanel);
+        rosterScroll.setPreferredSize(new Dimension(350, 150));
+        rosterScroll.setBorder(new TitledBorder("Edit Roster"));
+        for (Player pl : allPlayers) {
+            boolean inTeam = t.getPlayers().contains(pl);
+            JCheckBox cb = new JCheckBox(pl.getId() + " - " + pl.getName()
+                + " [" + pl.getRank().getDisplayName() + "]", inTeam);
+            checkBoxes.add(cb);
+            rosterPanel.add(cb);
+        }
+
+        JPanel mainPanel = new JPanel(new BorderLayout(8, 8));
+        mainPanel.add(form, BorderLayout.NORTH);
+        mainPanel.add(rosterScroll, BorderLayout.CENTER);
+
+        if (JOptionPane.showConfirmDialog(this, mainPanel, "Edit Team " + t.getId(),
                 JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
 
         t.setName(nameF.getText().trim());
+        t.setCoach(coachF.getText().trim());
+        t.setRegion(regionF.getText().trim());
         try { t.setTotalWins(Integer.parseInt(winsF.getText().trim())); } catch (NumberFormatException ignored) {}
         try { t.setTotalLosses(Integer.parseInt(lossesF.getText().trim())); } catch (NumberFormatException ignored) {}
+
+        // Reconcile roster: add newly checked players, remove unchecked ones
+        for (int i = 0; i < checkBoxes.size(); i++) {
+            Player pl = allPlayers.get(i);
+            boolean checked = checkBoxes.get(i).isSelected();
+            boolean inTeam = t.getPlayers().contains(pl);
+            if (checked && !inTeam) {
+                t.addPlayer(pl);
+            } else if (!checked && inTeam) {
+                t.removePlayer(pl);
+            }
+        }
         saveData(); onTeamSelected(); refreshTeamList();
     }
 

@@ -221,24 +221,24 @@ public class Main {
         dm.addPlayer(p8);
 
         // --- Teams ---
-        Team t1 = new Team("T001", "Dragon Warriors", LocalDate.of(2025, 1, 20));
+        Team t1 = new Team("T001", "AG Super Play", "Coach Li", "Asia", LocalDate.of(2025, 1, 20));
         t1.setTotalWins(45); t1.setTotalLosses(12);
-        t1.addPlayer(p1);
-        t1.addPlayer(p4);
-        t1.addPlayer(p6);
+        t1.addPlayer(p1);  // DragonSlayer (Diamond, Assassin)
+        t1.addPlayer(p4);  // StarArrow (Master, Marksman)
+        t1.addPlayer(p6);  // ShadowStrike (Diamond, Assassin)
         dm.addTeam(t1);
 
-        Team t2 = new Team("T002", "Mystic Legends", LocalDate.of(2025, 2, 28));
+        Team t2 = new Team("T002", "eStarPro", "Coach Zhang", "Europe", LocalDate.of(2025, 2, 28));
         t2.setTotalWins(28); t2.setTotalLosses(20);
-        t2.addPlayer(p2);
-        t2.addPlayer(p3);
-        t2.addPlayer(p7);
+        t2.addPlayer(p2);  // MoonGoddess (Platinum, Mage)
+        t2.addPlayer(p3);  // IronWall (Gold, Tank)
+        t2.addPlayer(p7);  // WarHorse (Gold, Warrior)
         dm.addTeam(t2);
 
-        Team t3 = new Team("T003", "Phoenix Rising", LocalDate.of(2025, 5, 10));
+        Team t3 = new Team("T003", "Wolves", "Coach Wang", "Americas", LocalDate.of(2025, 5, 10));
         t3.setTotalWins(5); t3.setTotalLosses(8);
-        t3.addPlayer(p5);
-        t3.addPlayer(p8);
+        t3.addPlayer(p5);  // HealingDew (Silver, Support)
+        t3.addPlayer(p8);  // PhoenixFire (Bronze, Mage)
         dm.addTeam(t3);
 
         // --- Match Records ---

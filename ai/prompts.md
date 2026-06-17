@@ -227,7 +227,7 @@ Accepted the fix with revalidate/repaint and debug logging. Tab should now appea
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Implementation Agent
-Related Commit: [Pending Phase 2 Commit]
+Related Commit: 12437dd
 
 ### My Prompt
 Two-part request: (Part A) Document the successful fix of the 5th "Account Management" tab from the previous conversation (the tab was renamed from "User Mgmt" to "Account Management" and moved from DashboardPanel constructor/refreshAll into MainFrame.onLoginSuccess/onLogout with explicit addAccountManagementTab/removeAccountManagementTab public methods). (Part B) Implement Phase 2: Team Overview UI overhaul with JSplitPane (team list on left, member JTable on right), and Add/Edit/Delete CRUD buttons in both Player Lookup and Team Overview panels — visible only to Admin users, with all modifications persisted via FileStorageService.saveAll().
@@ -248,3 +248,18 @@ Two-part request: (Part A) Document the successful fix of the 5th "Account Manag
 
 ### My Decision
 Accepted Phase 2 implementation. Team Overview now uses JSplitPane with member roster table. Player and Team CRUD operational with admin-gated buttons and persistent save.
+
+## Prompt 17
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Implementation Agent
+Related Commit: [Pending Team UX Fix Commit]
+
+### My Prompt
+Two UX and functional issues: (1) Team Info panel is cut off because it's stacked rigidly above the Roster panel — wrap them in a JSplitPane(VERTICAL_SPLIT) with dividerLocation 200 so I can drag to resize. (2) Team Add/Edit dialogs are incomplete — must include ALL Team model attributes (coach, region, creation date, etc.) and crucially, a roster management component (checkboxes per player) to select which players belong to the team, with bidirectional data consistency (Player.team updated).
+
+### AI Response Summary
+Implemented across 4 files. (1) Team model extended: added `coach` and `region` String fields with getters/setters/empty-string defaults; backward-compatible 3-arg constructor preserved; new 5-arg constructor `(id, name, coach, region, creationDate)`. CSV format expanded from 6 to 8 columns: `id;name;coach;region;creationDate;playerIds;totalWins;totalLosses`. fromCsvRow/toCsvRow updated accordingly. (2) FileStorageService team loading updated: `loadTeamsPass1` now parses 8 columns (coach at index 2, region at index 3, creationDate at index 4, playerIds at index 5, wins at index 6, losses at index 7). (3) Main.java demo data: three teams now include coach and region ("Coach Li"/"Asia", "Coach Zhang"/"Europe", "Coach Wang"/"Americas"). (4) DashboardPanel layout fix: right panel restructured — `teamDetailArea` (Team Info) and `teamMemberTable` (Roster) are now wrapped in a `JSplitPane(VERTICAL_SPLIT, 0.35, 200)` so the divider can be dragged to resize. Team Info text updated to show Coach and Region fields. (5) addTeamDialog now includes 6 fields (ID, Name, Coach, Region, Wins, Losses) in a GridLayout form, plus a scrollable JPanel of JCheckBox items (one per player: "P001 - DragonSlayer [Diamond]") for roster selection. After creation, `team.addPlayer(p)` is called for each checked player, handling bidirectional consistency. (6) editTeamDialog includes 5 fields (Name, Coach, Region, Wins, Losses) pre-filled from selected team, plus the same JCheckBox roster panel with current team members pre-checked. On save, reconcile logic: checked+notInTeam → addPlayer, unchecked+inTeam → removePlayer. All changes persist via saveData().
+
+### My Decision
+Accepted. Team layout now resizable, CRUD dialogs complete with roster management and bidirectional data consistency.
