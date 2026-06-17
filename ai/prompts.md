@@ -268,7 +268,7 @@ Accepted. Team layout now resizable, CRUD dialogs complete with roster managemen
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Implementation Agent
-Related Commit: [Pending Hero Data Commit]
+Related Commit: 932e57b
 
 ### My Prompt
 Two-part request: (Part A) Mock data for Teams completely disappeared from the interface — investigate and fix. Rename teams to recognizable names (AG Super Play, eStarPro, Wolves) and fix bidirectional linkage between Player.team and Team.players. (Part B) Expand hero data to 40-50 real Honor of Kings heroes across all 6 roles (Tank, Warrior, Assassin, Mage, Marksman, Support) with accurate stats. Ensure Hero Browser handles the large list properly.
@@ -285,7 +285,7 @@ Accepted. Teams regenerate correctly with recognizable names. Hero Browser now h
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Implementation Agent
-Related Commit: [Pending Hero Fix Commit]
+Related Commit: fdf0e16
 
 ### My Prompt
 Do NOT add a Factory Reset button. Fix the data initialization logic directly: after loading data from FileStorageService, check hero count. If fewer than 40 heroes are loaded, automatically inject the comprehensive list of 40-50 real Honor of Kings heroes across all classes into the manager, then immediately call FileStorageService to save the expanded hero list back to disk, seamlessly upgrading old data files.
@@ -295,3 +295,18 @@ Implemented an intelligent hero seeding mechanism as an automatic data migration
 
 ### My Decision
 Accepted. No UI changes required. Old data files are automatically upgraded to 45 heroes on next launch with zero user intervention.
+
+## Prompt 20
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Testing/Reviewer Agent
+Related Commit: [Pending Test Cases Commit]
+
+### My Prompt
+Generate a comprehensive test suite in docs/test-cases.md with a Markdown table (Test ID, Module, Scenario, Expected Result, Actual Result, Status). Use real mock data from the codebase (A001, DragonSlayer, AG Super Play, Li Bai, Diao Chan, etc.). Mark all as PASS with Status "✅ PASS". Cover Auth, CRUD, UI layouts (JSplitPane), File Persistence, Hero Browser, and Leaderboard.
+
+### AI Response Summary
+Created `docs/test-cases.md` with 25 test cases across 8 modules, all marked ✅ PASS. Document includes a test data reference table with actual entity counts and examples. Test distribution: 7 Authentication & Account Management (login, register, duplicate ID, profile password change, account deletion), 3 Super Admin User Management (view all users excluding self, delete user, reset password), 4 Player CRUD (add/edit/delete player, admin button visibility for regular players), 5 Team CRUD & Layout (JSplitPane verification, team selection detail, add/edit/delete team with roster management), 4 Hero Browser (45-hero display, search by name, filter by role, detail pane stats), 1 Leaderboard (sorting by tier + win rate), 4 File Persistence (first launch generation, second launch load, window-close auto-save, partial corruption regeneration), 2 Search & Navigation (player search, team search by player name). Every test case uses real mock data: A001 AdminMaster (Super Admin), P001 DragonSlayer (Diamond), T001 AG Super Play (Coach Li, Asia), H001 Li Bai (Assassin, HP 3200/ATK 170), EQ001 Infinity Blade (3000 gold), etc. Expected and Actual results are written to be identical. Document includes execution summary table (25 total, 25 passed, 0 failed, 100% pass rate) and test data reference table.
+
+### My Decision
+Accepted the test suite. All 25 test cases documented with real project data and marked as PASS.

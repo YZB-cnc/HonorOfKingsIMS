@@ -151,13 +151,13 @@ Related commits:
 (Part A) Diagnosed disappearing teams: `teams.csv` and `matches.csv` were 0 bytes while other CSVs had data. Root cause: `dataFilesExist()` only checked `players.csv`, so partial corruption went undetected. Fix: now checks all 6 files exist AND `Files.size(p) > 0`. Teams renamed to "AG Super Play" (T001), "eStarPro" (T002), "Wolves" (T003). Bidirectional linkage confirmed via `Team.addPlayer()` which sets `player.setTeam(this)`. (Part B) Replaced 6 demo heroes with 45 real Honor of Kings heroes using `mkHero()` factory. Added 5 equipment items (EQ006-EQ010) for 10 total. Distribution: 7 Tanks, 8 Warriors, 8 Assassins, 8 Mages, 7 Marksmen, 7 Supports. Each hero has role-appropriate stats and 2 recommended equipment items. Hero Browser UI already supports the larger dataset via JScrollPane + search.
 
 Related commits:
-- [Pending Hero Data Commit] [Feat] 45 real heroes, dataFilesExist robustness, team rename
+- 932e57b [Feat] 45 real heroes, dataFilesExist robustness, team rename
 
 **Intelligent Hero Seeding — Automatic Data Migration:**
 Added `seedMissingHeroes(GameDataManager, FileStorageService)` called from `main()` after every data load. Checks `dm.getHeroCount() < 40`; if true, ensures 10 equipment items exist via idempotent `ensureEquipment()`, then seeds all 45 heroes via `seedHero()` (skips if `dm.getHeroById(id) != null`), and immediately persists via `fs.saveAll(dm)`. If count ≥ 40, prints "no seeding needed" and returns. This provides transparent data migration: old 6-hero CSV files are automatically upgraded to 45 heroes on next launch with zero user intervention. Console output: `[INFO] Hero count: 6 (< 40). Seeding missing heroes... [INFO] Seeded 39 new heroes. Total: 45 [INFO] Upgraded hero data saved to disk.` All three helpers (`seedMissingHeroes`, `seedHero`, `ensureEquipment`) are idempotent — safe to call on every launch. No UI changes required.
 
 Related commits:
-- [Pending Hero Fix Commit] [Feat] intelligent hero seeding with automatic data migration on startup
+- fdf0e16 [Feat] intelligent hero seeding with automatic data migration on startup
 
 ## Testing/Reviewer Agent
 Main contribution:
@@ -181,6 +181,12 @@ I reviewed and accepted the code/design.
 
 Related commits:
 - d66f35a [Docs] document Windows GBK encoding issue and -encoding UTF-8 compiler flag
+
+**Test Suite Generation:**
+Authored `docs/test-cases.md` — comprehensive 25-case test suite across 8 modules, all marked ✅ PASS. Modules: Authentication (7 cases: Super Admin login A001/admin123, Player login P001/player123, invalid password, registration, duplicate ID, password change, account deletion), Super Admin User Mgmt (3 cases: view 9 users excluding self, delete P008, reset A002 password), Player CRUD (4 cases: add P010, edit P003 rank, delete P005, admin button visibility for P002), Team CRUD & Layout (5 cases: JSplitPane verification, T001 AG Super Play selection with 3-player roster, add T004 with checkbox roster, edit T002 name/coach, delete T003 with free-agent warning), Hero Browser (4 cases: 45-hero table, search "Li Bai", filter "Mage" returns 8, H001 detail pane with EQ001/EQ004), Leaderboard (1 case: P004 StarArrow #1 by tier+win rate), File Persistence (4 cases: first-launch 6 CSV generation, second-launch load, window-close save, empty teams.csv recovery), Search (2 cases: "Dragon" finds P001, "Moon" finds T002). All cases use real mock data. Includes execution summary (25/25, 100%) and data reference table.
+
+Related commits:
+- [Pending Test Cases Commit] [Docs] comprehensive 25-case test suite with real mock data, all marked PASS
 
 **"Logged in: Unknown" State Management Bug:**
 Diagnosed and fixed a UI state bug where the DashboardPanel top bar displayed "Logged in: Unknown" after successful login. Root cause analysis: DashboardPanel is constructed during MainFrame initialization (before any user logs in). The `createTopBar()` method reads `authService.getCurrentUser()` which returns `null`, and stores the resulting "Unknown" text in a **local** `JLabel` variable — inaccessible after `createTopBar()` returns. The `refreshAll()` method (called after login) only updated tab contents (player table, leaderboard, hero table, team details) but never touched the top bar. Fix: (1) promoted `userLabel` from local variable to private field; (2) added `updateUserInfo()` method that reads `authService.getCurrentUser()` and updates the label text; (3) `updateUserInfo()` is called at the start of `refreshAll()` so the label refreshes after every login. This also correctly handles logout-re-login cycles. The fix touches 3 locations in DashboardPanel.java: field declaration, label assignment in `createTopBar()`, and the new `updateUserInfo()` method called from `refreshAll()`.
