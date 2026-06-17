@@ -44,6 +44,9 @@ public class DashboardPanel extends JPanel {
     private JTable leaderboardTable;
     private DefaultTableModel leaderboardTableModel;
 
+    // --- Top bar components ---
+    private JLabel userLabel;  // updated dynamically after login
+
     public DashboardPanel(AuthenticationService authService,
                           SearchService searchService,
                           GameDataManager dataManager,
@@ -79,10 +82,9 @@ public class DashboardPanel extends JPanel {
         bar.setBackground(new Color(30, 60, 120));
         bar.setBorder(new EmptyBorder(10, 16, 10, 16));
 
-        // User info (left)
-        Person user = authService.getCurrentUser();
-        JLabel userLabel = new JLabel("Logged in: " +
-            (user != null ? user.getName() + " (" + user.getRole() + ")" : "Unknown"));
+        // User info (left) — field is updated after login via updateUserInfo()
+        userLabel = new JLabel();
+        updateUserInfo();
         userLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
         userLabel.setForeground(Color.WHITE);
         bar.add(userLabel, BorderLayout.WEST);
@@ -517,8 +519,20 @@ public class DashboardPanel extends JPanel {
     //  Public Methods
     // ========================================================================
 
+    /** Updates the top-bar user label with the current logged-in user. */
+    private void updateUserInfo() {
+        if (userLabel == null) return;
+        Person user = authService.getCurrentUser();
+        if (user != null) {
+            userLabel.setText("Logged in: " + user.getName() + " (" + user.getRole() + ")");
+        } else {
+            userLabel.setText("Logged in: Unknown");
+        }
+    }
+
     /** Refreshes all tabs to reflect current data. */
     public void refreshAll() {
+        updateUserInfo();
         refreshPlayerTable();
         refreshLeaderboard();
         refreshHeroTable();

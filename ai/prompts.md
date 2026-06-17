@@ -137,7 +137,7 @@ Accepted the global font scaling fix. All components now use properly scaled fon
 Time: 2026-06-17
 Tool/Model: Claude Code
 Agent Role: Implementation Agent
-Related Commit: [Pending Dynamic Font Fix]
+Related Commit: dc58e20
 
 ### My Prompt
 I do not want to use a hardcoded font size. Implement robust dynamic font scaling: use GraphicsEnvironment.getDefaultTransform().getScaleY() to read the OS-level UI scale factor directly (with Java 8 fallback to DPI/96). This must be applied globally by iterating ALL UIManager defaults and replacing every Font/FontUIResource. The L&F must be set BEFORE font scaling (since setLookAndFeel repopulates defaults). Also: my default system java/javac is Java 8 but I have Java 17 installed — print PowerShell commands to find the Java 17 path and compile/run with it. Update README.md "How to Run" section accordingly. Confirm credentials are printed.
@@ -147,3 +147,18 @@ Implemented three changes across Main.java and README.md. (1) Dynamic font scali
 
 ### My Decision
 Accepted dynamic font scaling and JDK guidance. Code compiles on both Java 8 and Java 17+.
+
+## Prompt 11
+Time: 2026-06-17
+Tool/Model: Claude Code
+Agent Role: Testing/Reviewer Agent
+Related Commit: [Pending Unknown User Fix]
+
+### My Prompt
+I ran the project using Java 25 and the dynamic fonts look perfect. However, I found a state management bug: after logging in, the UI displays "Logged in: Unknown" in the top corner instead of the actual user's name. Diagnose and fix the bug. Check AuthenticationService, LoginPanel, and DashboardPanel. Ensure the user's name is retrieved from GameDataManager and correctly passed to the UI label.
+
+### AI Response Summary
+Diagnosed the bug as a **component lifecycle issue** in DashboardPanel, not an AuthenticationService or data problem. Root cause chain: (1) DashboardPanel is constructed in MainFrame's constructor before any user logs in. (2) During construction, `createTopBar()` reads `authService.getCurrentUser()` which returns `null`, and stores "Logged in: Unknown" in a **local** `JLabel userLabel` variable. (3) When the user successfully logs in, `LoginPanel.attemptLogin()` calls `authService.login(id, password)` which correctly sets `currentUser`, then fires `onLoginSuccess` callback. (4) `MainFrame.onLoginSuccess()` calls `dashboardPanel.refreshAll()`, but `refreshAll()` only refreshes tab contents (player table, leaderboard, hero table, team details) — it never touches the top bar user label. (5) The `userLabel` local variable is unreachable after `createTopBar()` returns, so it can never be updated. Fix: (a) promoted `userLabel` from a local variable in `createTopBar()` to a private field of DashboardPanel; (b) added `updateUserInfo()` method that reads `authService.getCurrentUser()` and updates the label text to show the user's actual name and role; (c) call `updateUserInfo()` at the start of `refreshAll()` so it refreshes after every login. This also handles the logout→relogin case correctly.
+
+### My Decision
+Accepted the fix. The user label now correctly displays the logged-in user's name after login.

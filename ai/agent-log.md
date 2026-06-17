@@ -106,7 +106,7 @@ Related commits:
 Three-part improvement eliminating all hardcoded font sizes. (1) `detectScaleFactor()` — uses reflection to call `GraphicsConfiguration.getDefaultTransform().getScaleY()` (Java 9+ API) which directly reads the OS HiDPI setting (1.0/1.25/1.5/2.0). The reflection pattern (`Class.getMethod("getDefaultTransform")` + `Method.invoke()`) compiles safely on Java 8 without linking errors. On Java 8, catches `NoSuchMethodException` and falls back to `Toolkit.getScreenResolution() / 96.0`. Logs which source was used. (2) Corrected L&F ordering — `UIManager.setLookAndFeel(Metal)` is called FIRST (populates all ~50 default font entries), THEN the iteration scales every font. Previous versions scaled before setting L&F, so ~40 L&F font keys were not captured. (3) `printJdkGuidance()` — prints current JDK version and path with a warning if on Java 8. Provides copy-paste-ready PowerShell commands: `Get-ChildItem` for finding JDK installations, `$JDK = "..."` variable for absolute-path compile/run (`& "$JDK\bin\javac" ...`, `& "$JDK\bin\java" ...`), and `$env:JAVA_HOME` session-set alternative. (4) README.md "How to Run" restructured — Java 17+ path first (recommended for better HiDPI scaling), Java 8 path second (with fallback DPI caveat).
 
 Related commits:
-- [Pending Dynamic Font Fix] [Fix] dynamic OS-level font scaling via getDefaultTransform() reflection + JDK guidance
+- dc58e20 [Fix] dynamic OS-level font scaling via getDefaultTransform() reflection + JDK guidance
 
 ## Testing/Reviewer Agent
 Main contribution:
@@ -130,6 +130,12 @@ I reviewed and accepted the code/design.
 
 Related commits:
 - d66f35a [Docs] document Windows GBK encoding issue and -encoding UTF-8 compiler flag
+
+**"Logged in: Unknown" State Management Bug:**
+Diagnosed and fixed a UI state bug where the DashboardPanel top bar displayed "Logged in: Unknown" after successful login. Root cause analysis: DashboardPanel is constructed during MainFrame initialization (before any user logs in). The `createTopBar()` method reads `authService.getCurrentUser()` which returns `null`, and stores the resulting "Unknown" text in a **local** `JLabel` variable — inaccessible after `createTopBar()` returns. The `refreshAll()` method (called after login) only updated tab contents (player table, leaderboard, hero table, team details) but never touched the top bar. Fix: (1) promoted `userLabel` from local variable to private field; (2) added `updateUserInfo()` method that reads `authService.getCurrentUser()` and updates the label text; (3) `updateUserInfo()` is called at the start of `refreshAll()` so the label refreshes after every login. This also correctly handles logout-re-login cycles. The fix touches 3 locations in DashboardPanel.java: field declaration, label assignment in `createTopBar()`, and the new `updateUserInfo()` method called from `refreshAll()`.
+
+Related commits:
+- [Pending Unknown User Fix] [Fix] state management bug: "Logged in: Unknown" after login
 
 ## Documentation Agent
 Main contribution:
